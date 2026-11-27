@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">핑거 리모컨</string>
+    <string name="accessibility_label">핑거 리모컨 (패드 제어)</string>
+    <string name="accessibility_desc">폰에서 보낸 스와이프·탭 명령을 이 기기 화면에 대신 실행합니다. 릴스/쇼츠/틱톡 넘기기에 사용됩니다. 화면 내용은 읽지 않습니다.</string>
+</resources>

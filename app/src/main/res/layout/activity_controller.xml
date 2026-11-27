@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- ===== 연결 화면 ===== -->
+    <ScrollView android:id="@+id/panelConnect" android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="20dp">
+
+            <TextView style="@style/Title" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="📱 패드에 연결" />
+
+            <TextView style="@style/Sub" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                android:text="같은 Wi-Fi에서 찾은 패드 (탭하면 선택)" />
+            <LinearLayout android:id="@+id/listPads" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" />
+            <TextView android:id="@+id/txtSearching" style="@style/Sub" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:text="🔎 검색 중… (패드에서 '화면 모드' + 접근성이 켜져 있어야 합니다)" />
+
+            <TextView style="@style/Sub" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="20dp"
+                android:text="패드 주소 (자동 검색이 안 되면 패드 화면의 IP:포트 직접 입력)" />
+            <EditText android:id="@+id/editHost" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:hint="예: 192.168.0.23:47123"
+                android:inputType="textUri" android:textColor="@color/text"
+                android:textColorHint="#666666" />
+
+            <TextView style="@style/Sub" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:text="PIN (패드 화면에 표시된 4자리)" />
+            <EditText android:id="@+id/editPin" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:hint="0000" android:inputType="number"
+                android:maxLength="4" android:textColor="@color/text" android:textColorHint="#666666"
+                android:textSize="24sp" />
+
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnConnect"
+                style="@style/BigButton" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="20dp"
+                android:text="연결" app:backgroundTint="@color/accent" />
+            <TextView android:id="@+id/txtConnMsg" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:textColor="@color/bad" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- ===== 조작 화면 ===== -->
+    <LinearLayout android:id="@+id/panelControl" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:orientation="vertical"
+        android:padding="12dp" android:visibility="gone">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:id="@+id/txtDevice" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1"
+                android:textColor="@color/ok" android:textSize="15sp" android:textStyle="bold" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnDisconnect"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="연결 해제" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/modeGroup"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            app:checkedButton="@+id/btnModeTouch" app:selectionRequired="true"
+            app:singleSelection="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnModeTouch"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="👆 터치 모드" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnModeButtons"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="🔘 버튼 모드" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <!-- 터치 모드 -->
+        <FrameLayout android:id="@+id/touchContainer" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_marginTop="10dp" android:layout_weight="1"
+            android:background="@drawable/pad_bg">
+            <TextView style="@style/Sub" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_gravity="center"
+                android:gravity="center" android:alpha="0.6"
+                android:text="여기를 패드 화면이라고 생각하고 터치하세요\n\n↑ 위로 쓸기 = 다음 영상\n↓ 아래로 쓸기 = 이전 영상\n탭 = 일시정지 · 두 번 탭 = 좋아요\n길게 누르기 = 길게 누르기(2배속 등)" />
+            <com.finger.remote.TouchPadView android:id="@+id/touchPad"
+                android:layout_width="match_parent" android:layout_height="match_parent" />
+        </FrameLayout>
+
+        <!-- 버튼 모드 -->
+        <ScrollView android:id="@+id/buttonContainer" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_marginTop="10dp" android:layout_weight="1"
+            android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnNext"
+                    style="@style/BigButton" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="150dp"
+                    android:text="⬆  다음 영상" android:textSize="24sp"
+                    app:backgroundTint="@color/accent" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnPrev"
+                    style="@style/BigButton" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    android:text="⬇  이전 영상" app:backgroundTint="#3A3A3A" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnLike"
+                        style="@style/BigButton" android:layout_width="0dp"
+                        android:layout_height="wrap_content" android:layout_marginEnd="4dp"
+                        android:layout_weight="1" android:text="❤ 좋아요"
+                        app:backgroundTint="#3A3A3A" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnPause"
+                        style="@style/BigButton" android:layout_width="0dp"
+                        android:layout_height="wrap_content" android:layout_marginStart="4dp"
+                        android:layout_weight="1" android:text="⏯ 정지/재생"
+                        app:backgroundTint="#3A3A3A" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" android:background="@drawable/card_bg"
+                    android:orientation="vertical" android:padding="14dp">
+                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swAuto"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="⏱ 자동 넘기기" android:textColor="@color/text" android:textSize="16sp" />
+                    <TextView android:id="@+id/txtAuto" style="@style/Sub"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <SeekBar android:id="@+id/seekAuto" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:max="57" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnBack"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="◀ 뒤로" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swVolume"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_marginStart="12dp" android:layout_weight="1.4"
+                android:text="볼륨키로 넘기기" android:textColor="@color/sub" android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView style="@style/Title" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="📲 화면 (패드) 모드" />
+
+        <!-- 1단계: 접근성 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:background="@drawable/card_bg"
+            android:orientation="vertical" android:padding="16dp">
+            <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="1. 접근성 권한 켜기" />
+            <TextView android:id="@+id/txtService" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:textSize="16sp" android:textStyle="bold" />
+            <TextView style="@style/Sub" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:text="설정 → 접근성 → 설치된 앱 → '핑거 리모컨 (패드 제어)' 켜기.\n다른 앱(릴스/쇼츠/틱톡) 위에서 스와이프를 대신 실행하려면 이 권한이 꼭 필요합니다." />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnAccessibility"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:text="접근성 설정 열기"
+                app:backgroundTint="@color/accent2" />
+            <TextView style="@style/Sub" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:text="⚠ 스위치가 회색으로 눌리지 않으면 (Android 13 이상, APK 직접 설치 시):\n앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용' 후 다시 시도하세요." />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnAppInfo"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:text="앱 정보 열기" />
+        </LinearLayout>
+
+        <!-- 2단계: PIN / 주소 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:background="@drawable/card_bg"
+            android:orientation="vertical" android:padding="16dp">
+            <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="2. 폰에서 이 PIN 입력" />
+            <TextView android:id="@+id/txtPin" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center"
+                android:letterSpacing="0.3" android:textColor="@color/accent"
+                android:textSize="56sp" android:textStyle="bold" />
+            <TextView android:id="@+id/txtAddr" style="@style/Sub" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center" android:textSize="15sp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnNewPin"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:text="PIN 새로 만들기" />
+        </LinearLayout>
+
+        <!-- 3단계: 상태 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:background="@drawable/card_bg"
+            android:orientation="vertical" android:padding="16dp">
+            <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="3. 연결 상태" />
+            <TextView android:id="@+id/txtStatus" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:textColor="@color/text" android:textSize="16sp" />
+            <TextView style="@style/Sub" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="연결되면 이 화면을 닫고 인스타 릴스 / 유튜브 쇼츠 / 틱톡을 열면 됩니다. 접근성이 켜져 있는 동안 백그라운드에서 계속 동작합니다." />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

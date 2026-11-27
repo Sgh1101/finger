@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        style="@style/Title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="핑거 리모컨"
+        android:textSize="30sp" />
+
+    <TextView
+        style="@style/Sub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:text="폰으로 패드의 릴스 · 쇼츠 · 틱톡을 넘기세요\n두 기기를 같은 Wi-Fi에 연결하세요" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnController"
+        style="@style/BigButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="40dp"
+        android:minHeight="110dp"
+        android:text="📱  이 기기 = 리모컨 (폰)"
+        app:backgroundTint="@color/accent"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnReceiver"
+        style="@style/BigButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:minHeight="110dp"
+        android:text="📲  이 기기 = 화면 (패드)"
+        app:backgroundTint="@color/accent2"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+</LinearLayout>
