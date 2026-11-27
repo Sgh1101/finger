@@ -51,6 +51,12 @@ object Settings {
         Slider("c_hide", "자동 숨김", 0f, 120f, 5f, 20f, pad = true, fmt = sec, desc = "조작이 없으면 커서를 숨기는 시간"),
 
         Section("⬆ 다음/이전 영상 넘기기 (패드)"),
+        Choice("n_mode", "넘기기 방식", listOf(
+            "fling" to "빠르게 튕기기 – 릴스·쇼츠·틱톡 (한 칸씩 딱 멈추는 화면)",
+            "drag" to "한 화면만 끌기 – 일반 피드·웹·목록 (관성 없이 정확히 그만큼만)"), "fling", pad = true),
+        Slider("n_cool", "연속 넘김 방지", 0f, 1500f, 50f, 400f, pad = true,
+            fmt = { if (it == 0f) "끔" else "${it.toInt()}ms" },
+            desc = "이 시간 안에 다시 들어온 다음/이전 명령은 무시 (한 번 눌렀는데 여러 개 넘어갈 때 늘리세요)"),
         Choice("n_dir", "넘기는 방향", listOf("up" to "위로 쓸기 (릴스·쇼츠·틱톡)", "left" to "왼쪽으로 쓸기 (스토리·사진)",
             "down" to "아래로 쓸기", "right" to "오른쪽으로 쓸기"), "up", pad = true),
         Slider("n_len", "스와이프 길이", 0.15f, 0.85f, 0.05f, 0.5f, pad = true, fmt = pct, desc = "화면 대비 쓸어 넘기는 거리"),

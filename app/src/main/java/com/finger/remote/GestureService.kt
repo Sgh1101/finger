@@ -117,8 +117,15 @@ class GestureService : AccessibilityService() {
         if (k.startsWith("c_") && cursorView != null) { hideCursor(); showCursor() } // 커서 모양 즉시 반영
     }
 
+    private var lastNavMs = 0L
+
     /** 다음/이전: 설정된 방향·길이·시간·위치로 스와이프 */
     private fun navSwipe(forward: Boolean) {
+        // 연속 넘김 방지: 짧은 시간에 여러 번 들어오면 첫 번째만 실행
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastNavMs < cfgF("n_cool", 400f).toLong()) return
+        lastNavMs = now
+        val drag = cfgS("n_mode", "fling") == "drag"
         val len = cfgF("n_len", 0.5f).coerceIn(0.1f, 0.9f)
         val ms = cfgF("n_ms", 220f).toLong()
         val c = cfgF("n_cross", 0.5f)
@@ -130,7 +137,26 @@ class GestureService : AccessibilityService() {
             "down" -> (c to b) to (c to a)
             else -> (c to a) to (c to b)
         }
-        swipe(if (forward) listOf(from, to) else listOf(to, from), ms)
+        val pts = if (forward) listOf(from, to) else listOf(to, from)
+        if (drag) dragNoFling(pts[0], pts[1], ms) else swipe(pts, ms)
+    }
+
+    /**
+     * 관성 없는 끌기: 이동한 뒤 끝에서 손가락을 200ms 멈췄다가 뗌 → 떼는 순간 속도가 0이라
+     * 일반 스크롤 화면이 끝까지 밀려가지 않고 끈 만큼만 움직임. (Android 8.0+ 이어지는 터치 사용)
+     */
+    private fun dragNoFling(from: Pair<Float, Float>, to: Pair<Float, Float>, ms: Long) {
+        val (ax, ay) = px(from.first, from.second)
+        val (bx, by) = px(to.first, to.second)
+        val d = ms.coerceIn(100, 1500)
+        if (Build.VERSION.SDK_INT < 26) { swipe(listOf(from, to), d * 2); return }
+        val move = GestureDescription.StrokeDescription(Path().apply { moveTo(ax, ay); lineTo(bx, by) }, 0, d, true)
+        dispatchGesture(GestureDescription.Builder().addStroke(move).build(), object : GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) {
+                val hold = move.continueStroke(Path().apply { moveTo(bx, by) }, 0, 200, false)
+                dispatchGesture(GestureDescription.Builder().addStroke(hold).build(), null, null)
+            }
+        }, null)
     }
 
     private fun swipe(points: List<Pair<Float, Float>>, durationMs: Long) {

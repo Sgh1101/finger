@@ -352,12 +352,20 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     // ---------- 볼륨키: 아래 = 다음, 위 = 이전 ----------
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (client.connected && swVolume.isChecked) {
+            if ((keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) &&
+                event.repeatCount > 0) return true // 누르고 있는 동안 반복 입력은 무시 → 한 번 누름 = 한 개
             when (keyCode) {
                 KeyEvent.KEYCODE_VOLUME_DOWN -> { send(if (Settings.b(this, "g_vol_invert")) "PREV" else "NEXT"); return true }
                 KeyEvent.KEYCODE_VOLUME_UP -> { send(if (Settings.b(this, "g_vol_invert")) "NEXT" else "PREV"); return true }
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (client.connected && swVolume.isChecked &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)) return true
+        return super.onKeyUp(keyCode, event)
     }
 
     override fun onResume() {
