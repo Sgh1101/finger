@@ -129,6 +129,51 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         bind(R.id.btnSettings) { startActivity(android.content.Intent(this, SettingsActivity::class.java)) }
         bind(R.id.btnSettings2) { startActivity(android.content.Intent(this, SettingsActivity::class.java)) }
         bind(R.id.btnBack) { send("BACK") }
+        // 시스템 / 볼륨
+        bind(R.id.btnHome) { send("SYS HOME") }
+        bind(R.id.btnHome2) { send("SYS HOME") }
+        bind(R.id.btnRecents) { send("SYS RECENTS") }
+        bind(R.id.btnNotif) { send("SYS NOTIF") }
+        bind(R.id.btnQs) { send("SYS QS") }
+        bind(R.id.btnLock) { send("SYS LOCK") }
+        bind(R.id.btnShot) { send("SYS SHOT") }
+        bind(R.id.btnVolUp) { send("VOL UP") }
+        bind(R.id.btnVolDown) { send("VOL DOWN") }
+        bind(R.id.btnVolUpBar) { send("VOL UP") }
+        bind(R.id.btnVolDownBar) { send("VOL DOWN") }
+        bind(R.id.btnMute) { send("VOL MUTE") }
+
+        // 영상 / 웹툰 전환 (패드의 다음/이전 동작이 바뀜 – 볼륨키·시계에도 적용)
+        val profileGroup = findViewById<MaterialButtonToggleGroup>(R.id.profileGroup)
+        profileGroup.check(if (Settings.s(this, "n_profile") == "webtoon") R.id.btnProfileToon else R.id.btnProfileVideo)
+        profileGroup.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            val toon = id == R.id.btnProfileToon
+            Settings.setS(this, "n_profile", if (toon) "webtoon" else "video")
+            findViewById<MaterialButton>(R.id.btnNext).text = if (toon) "⬇  다음 화면" else "⬆  다음 영상"
+            findViewById<MaterialButton>(R.id.btnPrev).text = if (toon) "⬆  이전 화면" else "⬇  이전 영상"
+        }
+
+        if (Settings.s(this, "n_profile") == "webtoon") {
+            findViewById<MaterialButton>(R.id.btnNext).text = "⬇  다음 화면"
+            findViewById<MaterialButton>(R.id.btnPrev).text = "⬆  이전 화면"
+        }
+
+        // 웹툰 자동 스크롤
+        val swToonAuto = findViewById<SwitchMaterial>(R.id.swToonAuto)
+        val seekToon = findViewById<SeekBar>(R.id.seekToonSpeed)
+        val txtToon = findViewById<TextView>(R.id.txtToonSpeed)
+        fun toonLabel() { txtToon.text = String.format(java.util.Locale.US, "속도: %.2f 화면/초", Settings.f(this, "w_speed")) }
+        seekToon.progress = ((Settings.f(this, "w_speed") - 0.02f) / 0.01f).toInt()
+        toonLabel()
+        seekToon.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar, p: Int, fromUser: Boolean) {
+                if (fromUser) { Settings.setF(this@ControllerActivity, "w_speed", 0.02f + p * 0.01f); toonLabel() }
+            }
+            override fun onStartTrackingTouch(sb: SeekBar) {}
+            override fun onStopTrackingTouch(sb: SeekBar) {}
+        })
+        swToonAuto.setOnCheckedChangeListener { _, on -> send(if (on) "WAUTO ON" else "WAUTO OFF") }
         findViewById<MaterialButton>(R.id.btnDisconnect).setOnClickListener {
             RemoteHub.stop()
         }
@@ -352,11 +397,17 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     // ---------- 볼륨키: 아래 = 다음, 위 = 이전 ----------
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (client.connected && swVolume.isChecked) {
-            if ((keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) &&
-                event.repeatCount > 0) return true // 누르고 있는 동안 반복 입력은 무시 → 한 번 누름 = 한 개
             when (keyCode) {
-                KeyEvent.KEYCODE_VOLUME_DOWN -> { send(if (Settings.b(this, "g_vol_invert")) "PREV" else "NEXT"); return true }
-                KeyEvent.KEYCODE_VOLUME_UP -> { send(if (Settings.b(this, "g_vol_invert")) "NEXT" else "PREV"); return true }
+                KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP -> {
+                    val down = (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) != Settings.b(this, "g_vol_invert")
+                    if (Settings.s(this, "g_vol_fn") == "volume") {
+                        // 폰 볼륨키 = 패드 볼륨 (누르고 있으면 계속 조절되도록 반복 허용)
+                        send(if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) "VOL UP" else "VOL DOWN", haptic = event.repeatCount == 0)
+                    } else if (event.repeatCount == 0) {
+                        send(if (down) "NEXT" else "PREV")
+                    }
+                    return true
+                }
             }
         }
         return super.onKeyDown(keyCode, event)

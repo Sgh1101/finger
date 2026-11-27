@@ -75,8 +75,8 @@ class GestureService : AccessibilityService() {
         if (t.isEmpty()) return
         try {
             when (t[0]) {
-                "NEXT" -> navSwipe(forward = true)
-                "PREV" -> navSwipe(forward = false)
+                "NEXT" -> { stopToonAuto(); navSwipe(forward = true) }
+                "PREV" -> { stopToonAuto(); navSwipe(forward = false) }
                 "LIKE" -> doubleTap(cfgF("t_x", 0.5f), cfgF("t_y", 0.5f))
                 "PAUSE" -> tap(cfgF("t_x", 0.5f), cfgF("t_y", 0.5f))
                 "CFG" -> setCfg(t[1], t.getOrElse(2) { "" })
@@ -101,6 +101,11 @@ class GestureService : AccessibilityService() {
                 "CSWIPE" -> cursorSwipe(t[1].toLong(), t[2].toFloat(), t[3].toFloat())
                 "BACK" -> performGlobalAction(GLOBAL_ACTION_BACK)
                 "HOME" -> performGlobalAction(GLOBAL_ACTION_HOME)
+                // ----- 시스템 -----
+                "SYS" -> system(t[1])
+                "VOL" -> volume(t[1])
+                // ----- 웹툰 -----
+                "WAUTO" -> if (t[1] == "ON") startToonAuto() else stopToonAuto()
             }
         } catch (e: Exception) {
             Log.w(TAG, "bad command: $cmd", e)
@@ -125,6 +130,7 @@ class GestureService : AccessibilityService() {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastNavMs < cfgF("n_cool", 400f).toLong()) return
         lastNavMs = now
+        if (cfgS("n_profile", "video") == "webtoon") { toonStep(forward); return }
         val drag = cfgS("n_mode", "fling") == "drag"
         val len = cfgF("n_len", 0.5f).coerceIn(0.1f, 0.9f)
         val ms = cfgF("n_ms", 220f).toLong()
@@ -139,6 +145,101 @@ class GestureService : AccessibilityService() {
         }
         val pts = if (forward) listOf(from, to) else listOf(to, from)
         if (drag) dragNoFling(pts[0], pts[1], ms) else swipe(pts, ms)
+    }
+
+    // ================= 시스템 / 볼륨 =================
+    private fun system(what: String) {
+        val a = when (what) {
+            "HOME" -> GLOBAL_ACTION_HOME
+            "BACK" -> GLOBAL_ACTION_BACK
+            "RECENTS" -> GLOBAL_ACTION_RECENTS
+            "NOTIF" -> GLOBAL_ACTION_NOTIFICATIONS
+            "QS" -> GLOBAL_ACTION_QUICK_SETTINGS
+            "POWER" -> GLOBAL_ACTION_POWER_DIALOG
+            "LOCK" -> if (Build.VERSION.SDK_INT >= 28) GLOBAL_ACTION_LOCK_SCREEN else return
+            "SHOT" -> if (Build.VERSION.SDK_INT >= 28) GLOBAL_ACTION_TAKE_SCREENSHOT else return
+            else -> return
+        }
+        performGlobalAction(a)
+    }
+
+    private fun volume(what: String) {
+        val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        val dir = when (what) {
+            "UP" -> android.media.AudioManager.ADJUST_RAISE
+            "DOWN" -> android.media.AudioManager.ADJUST_LOWER
+            "MUTE" -> android.media.AudioManager.ADJUST_TOGGLE_MUTE
+            else -> return
+        }
+        // 패드 화면에 볼륨 표시줄도 띄움
+        runCatching {
+            am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, dir, android.media.AudioManager.FLAG_SHOW_UI)
+        }
+    }
+
+    // ================= 웹툰 =================
+    /** 한 화면씩: 정해진 양만큼 관성 없이 내리거나 올림 */
+    private fun toonStep(forward: Boolean) {
+        val len = cfgF("w_len", 0.7f).coerceIn(0.1f, 0.9f)
+        val ms = cfgF("w_ms", 400f).toLong()
+        val x = cfgF("n_cross", 0.5f)
+        val a = 0.5f + len / 2; val b = 0.5f - len / 2
+        // 손가락을 위로 끌면 아래 내용이 올라옴 = 다음
+        if (forward) dragNoFling(x to a, x to b, ms) else dragNoFling(x to b, x to a, ms)
+    }
+
+    private var toonAuto = false
+
+    private fun startToonAuto() {
+        if (toonAuto) return
+        toonAuto = true
+        toonCycle()
+    }
+
+    private fun stopToonAuto() { toonAuto = false }
+
+    /**
+     * 자동 스크롤: 아래(85%)에서 위(15%)로 일정 속도로 끌고, 끝에서 잠깐 멈췄다 떼고, 다시 반복.
+     * 패드를 손으로 만지면 제스처가 취소됨 → 자동 스크롤 멈춤(설정에 따라).
+     */
+    private fun toonCycle() {
+        if (!toonAuto) return
+        val speed = cfgF("w_speed", 0.08f).coerceIn(0.01f, 1f)       // 화면/초
+        val dist = 0.7f
+        val dur = (dist / speed * 1000).toLong().coerceIn(200, 55_000)
+        val x = cfgF("n_cross", 0.5f)
+        val (ax, ay) = px(x, 0.85f)
+        val (bx, by) = px(x, 0.15f)
+        val again = { main.postDelayed({ toonCycle() }, 60) }
+        val cancelled = {
+            if (cfgS("w_tap_stop", "true") == "true") toonAuto = false else again()
+        }
+        if (Build.VERSION.SDK_INT < 26) {
+            dispatchGesture(GestureDescription.Builder().addStroke(
+                GestureDescription.StrokeDescription(Path().apply { moveTo(ax, ay); lineTo(bx, by) }, 0, dur)).build(),
+                object : GestureResultCallback() {
+                    override fun onCompleted(g: GestureDescription?) { again() }
+                    override fun onCancelled(g: GestureDescription?) { cancelled() }
+                }, null)
+            return
+        }
+        val move = GestureDescription.StrokeDescription(Path().apply { moveTo(ax, ay); lineTo(bx, by) }, 0, dur, true)
+        dispatchGesture(GestureDescription.Builder().addStroke(move).build(), object : GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) {
+                if (!toonAuto) {
+                    // 꺼졌으면 그 자리에서 손가락만 뗌
+                    dispatchGesture(GestureDescription.Builder().addStroke(
+                        move.continueStroke(Path().apply { moveTo(bx, by) }, 0, 100, false)).build(), null, null)
+                    return
+                }
+                val hold = move.continueStroke(Path().apply { moveTo(bx, by) }, 0, 120, false)
+                dispatchGesture(GestureDescription.Builder().addStroke(hold).build(), object : GestureResultCallback() {
+                    override fun onCompleted(g: GestureDescription?) { again() }
+                    override fun onCancelled(g: GestureDescription?) { cancelled() }
+                }, null)
+            }
+            override fun onCancelled(g: GestureDescription?) { cancelled() }
+        }, null)
     }
 
     /**

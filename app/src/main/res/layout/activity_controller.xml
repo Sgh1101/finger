@@ -109,6 +109,20 @@
                 android:layout_weight="1" android:text="🔘 버튼" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
+        <!-- 콘텐츠 종류: 다음/이전이 어떻게 동작할지 -->
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/profileGroup"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" app:selectionRequired="true" app:singleSelection="true">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnProfileVideo"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="🎬 영상 (릴스·쇼츠)" android:textSize="12sp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnProfileToon"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="📖 웹툰 (한 화면씩)" android:textSize="12sp" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
         <!-- 터치 모드 -->
         <FrameLayout android:id="@+id/touchContainer" android:layout_width="match_parent"
             android:layout_height="0dp" android:layout_marginTop="10dp" android:layout_weight="1"
@@ -198,6 +212,45 @@
                     <SeekBar android:id="@+id/seekAuto" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:max="57" />
                 </LinearLayout>
+
+                <!-- 웹툰 자동 스크롤 -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:background="@drawable/card_bg"
+                    android:orientation="vertical" android:padding="14dp">
+                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swToonAuto"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="📖 웹툰 자동 스크롤" android:textColor="@color/text" android:textSize="16sp" />
+                    <TextView android:id="@+id/txtToonSpeed" style="@style/Sub"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <SeekBar android:id="@+id/seekToonSpeed" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:max="48" />
+                    <TextView style="@style/Sub" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:textSize="12sp"
+                        android:text="패드 화면을 손으로 만지면 자동 스크롤이 멈춥니다" />
+                </LinearLayout>
+
+                <!-- 시스템 / 볼륨 -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:background="@drawable/card_bg"
+                    android:orientation="vertical" android:padding="10dp">
+                    <TextView style="@style/Title" android:textSize="15sp" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="패드 시스템" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnVolDown" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔉 볼륨−" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnMute" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔇 음소거" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnVolUp" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔊 볼륨+" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnHome2" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🏠 홈" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnRecents" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="▣ 최근 앱" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnNotif" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔔 알림" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnQs" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="⚙ 빠른설정" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnLock" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔒 잠금" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnShot" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="📸 캡처" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
@@ -207,11 +260,22 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/btnBack"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="◀ 뒤로" />
-            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swVolume"
-                android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_marginStart="12dp" android:layout_weight="1.4"
-                android:text="볼륨키로 넘기기" android:textColor="@color/sub" android:textSize="13sp" />
+                android:layout_weight="1" android:text="◀" android:textSize="18sp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnHome"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp"
+                android:layout_weight="1" android:text="🏠" android:textSize="18sp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnVolDownBar"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp"
+                android:layout_weight="1" android:text="🔉" android:textSize="18sp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnVolUpBar"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp"
+                android:layout_weight="1" android:text="🔊" android:textSize="18sp" />
         </LinearLayout>
+        <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swVolume"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="폰 볼륨키 사용 (기능은 설정에서: 넘기기 / 패드 볼륨)" android:textColor="@color/sub" android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

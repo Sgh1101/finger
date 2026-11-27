@@ -50,7 +50,20 @@ object Settings {
         Slider("c_alpha", "커서 불투명도", 0.3f, 1f, 0.05f, 1f, pad = true, fmt = pct),
         Slider("c_hide", "자동 숨김", 0f, 120f, 5f, 20f, pad = true, fmt = sec, desc = "조작이 없으면 커서를 숨기는 시간"),
 
-        Section("⬆ 다음/이전 영상 넘기기 (패드)"),
+        Section("🎬📖 콘텐츠 종류 (패드)"),
+        Choice("n_profile", "다음/이전 동작", listOf(
+            "video" to "🎬 영상 – 릴스·쇼츠·틱톡 (아래 '영상 넘기기' 설정 사용)",
+            "webtoon" to "📖 웹툰·긴 글 – 정해진 양만큼 관성 없이 내림 (아래 '웹툰' 설정 사용)"), "video", pad = true),
+
+        Section("📖 웹툰 (패드)"),
+        Slider("w_len", "한 번에 내리는 양", 0.2f, 0.9f, 0.05f, 0.7f, pad = true, fmt = pct,
+            desc = "화면 높이 대비. 이어서 읽기 편하게 약간 겹치도록 70% 정도 추천"),
+        Slider("w_ms", "내리는 시간", 150f, 1500f, 50f, 400f, pad = true, fmt = ms, desc = "길수록 천천히 부드럽게 내려감"),
+        Slider("w_speed", "자동 스크롤 속도", 0.02f, 0.5f, 0.01f, 0.08f, pad = true,
+            fmt = { String.format(Locale.US, "%.2f 화면/초", it) }),
+        Toggle("w_tap_stop", "패드를 만지면 자동 스크롤 멈춤", true, pad = true),
+
+        Section("⬆ 영상 넘기기 (패드)"),
         Choice("n_mode", "넘기기 방식", listOf(
             "fling" to "빠르게 튕기기 – 릴스·쇼츠·틱톡 (한 칸씩 딱 멈추는 화면)",
             "drag" to "한 화면만 끌기 – 일반 피드·웹·목록 (관성 없이 정확히 그만큼만)"), "fling", pad = true),
@@ -76,8 +89,10 @@ object Settings {
 
         Section("⚙ 일반"),
         Toggle("g_haptic", "진동 피드백", true),
-        Toggle("g_vol", "볼륨키로 넘기기", true),
-        Toggle("g_vol_invert", "볼륨키 방향 반대로", false, desc = "기본: 볼륨↓ = 다음, 볼륨↑ = 이전"),
+        Toggle("g_vol", "폰 볼륨키 사용", true),
+        Choice("g_vol_fn", "폰 볼륨키 기능", listOf(
+            "nav" to "다음/이전 넘기기", "volume" to "패드 볼륨 조절"), "nav"),
+        Toggle("g_vol_invert", "볼륨키 방향 반대로", false, desc = "넘기기 기본: 볼륨↓ = 다음, 볼륨↑ = 이전"),
         Toggle("g_screen_on", "리모컨 화면 켜짐 유지", true),
         Slider("g_auto", "자동 넘기기 간격", 3f, 120f, 1f, 15f, fmt = { "${it.toInt()}초" }),
     )
