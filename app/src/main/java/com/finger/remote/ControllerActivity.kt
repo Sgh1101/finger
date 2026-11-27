@@ -23,9 +23,9 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.switchmaterial.SwitchMaterial
 
-class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadView.Callback {
+class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadView.Callback, MousePadView.Callback {
 
-    private lateinit var client: RemoteClient
+    private val client get() = RemoteHub.client
     private lateinit var discovery: PadDiscovery
     private val main = Handler(Looper.getMainLooper())
 
@@ -44,6 +44,8 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     private lateinit var txtAuto: TextView
     private lateinit var seekAuto: SeekBar
     private lateinit var swVolume: SwitchMaterial
+    private lateinit var mouseContainer: View
+    private var mouseMode = false
 
     private var userDisconnected = false
     private var lastHost = ""
@@ -66,7 +68,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         setContentView(R.layout.activity_controller)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        client = RemoteClient(this)
+        RemoteHub.uiListener = this
         discovery = PadDiscovery(this) { renderPads(it) }
 
         panelConnect = findViewById(R.id.panelConnect)
@@ -84,6 +86,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         txtAuto = findViewById(R.id.txtAuto)
         seekAuto = findViewById(R.id.seekAuto)
         swVolume = findViewById(R.id.swVolume)
+        mouseContainer = findViewById(R.id.mouseContainer)
 
         editHost.setText(Prefs.lastHost(this))
         editPin.setText(Prefs.lastPin(this))
@@ -95,10 +98,29 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
 
         findViewById<MaterialButtonToggleGroup>(R.id.modeGroup).addOnButtonCheckedListener { _, id, checked ->
             if (!checked) return@addOnButtonCheckedListener
-            val touch = id == R.id.btnModeTouch
-            touchContainer.visibility = if (touch) View.VISIBLE else View.GONE
-            buttonContainer.visibility = if (touch) View.GONE else View.VISIBLE
+            touchContainer.visibility = if (id == R.id.btnModeTouch) View.VISIBLE else View.GONE
+            mouseContainer.visibility = if (id == R.id.btnModeMouse) View.VISIBLE else View.GONE
+            buttonContainer.visibility = if (id == R.id.btnModeButtons) View.VISIBLE else View.GONE
+            val m = id == R.id.btnModeMouse
+            if (m != mouseMode) { mouseMode = m; client.send(if (m) "CURSOR ON" else "CURSOR OFF") }
         }
+
+        // 마우스 모드
+        val mousePad = findViewById<MousePadView>(R.id.mousePad)
+        mousePad.callback = this
+        val seekSens = findViewById<SeekBar>(R.id.seekSens)
+        seekSens.progress = Prefs.sens(this)
+        mousePad.sensitivity = 0.5f + Prefs.sens(this) / 10f
+        seekSens.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
+                Prefs.setSens(this@ControllerActivity, p); mousePad.sensitivity = 0.5f + p / 10f
+            }
+            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onStopTrackingTouch(s: SeekBar) {}
+        })
+        bind(R.id.btnClick) { send("CLICK") }
+        bind(R.id.btnDClick) { send("DCLICK") }
+        bind(R.id.btnCenter) { send("CENTER") }
 
         bind(R.id.btnNext) { send("NEXT") }
         bind(R.id.btnPrev) { send("PREV") }
@@ -124,6 +146,13 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
 
         swVolume.isChecked = Prefs.volumeKeys(this)
         swVolume.setOnCheckedChangeListener { _, v -> Prefs.setVolumeKeys(this, v) }
+
+        // 이미 연결된 상태로 다시 열었으면 바로 조작 화면
+        if (RemoteHub.connected) onConnected(RemoteHub.deviceName ?: "패드")
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 9)
+        }
     }
 
     private fun updateAutoLabel() {
@@ -141,10 +170,10 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         findViewById<View>(id).setOnClickListener { action() }
     }
 
-    private fun send(cmd: String) {
+    private fun send(cmd: String, haptic: Boolean = true) {
         if (!client.connected) return
         client.send(cmd)
-        window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        if (haptic) window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         // 수동으로 넘겼으면 자동 넘기기 타이머를 다시 시작
         if (cmd == "NEXT" || cmd == "PREV") restartAuto()
     }
@@ -174,6 +203,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         panelControl.visibility = View.VISIBLE
         discovery.stop()
         restartAuto()
+        if (mouseMode) client.send("CURSOR ON")
     }
 
     override fun onDisconnected(reason: String) {
@@ -270,6 +300,14 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     override fun onLongPress(x: Float, y: Float, durationMs: Long) =
         send("LONG ${Protocol.fmt(x)} ${Protocol.fmt(y)} $durationMs")
 
+    // ---------- 마우스패드 콜백 ----------
+    override fun onMove(dx: Float, dy: Float) = send("MOVE ${"%.5f".format(java.util.Locale.US, dx)} ${"%.5f".format(java.util.Locale.US, dy)}", haptic = false)
+    override fun onClick() = send("CLICK")
+    override fun onDoubleClick() = send("DCLICK")
+    override fun onLongClick(ms: Long) = send("LCLICK $ms")
+    override fun onScroll(durationMs: Long, dx: Float, dy: Float) =
+        send("CSWIPE $durationMs ${"%.4f".format(java.util.Locale.US, dx)} ${"%.4f".format(java.util.Locale.US, dy)}")
+
     // ---------- 볼륨키: 아래 = 다음, 위 = 이전 ----------
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (client.connected && swVolume.isChecked) {
@@ -294,9 +332,10 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     companion object { private const val REQ_BT = 7 }
 
     override fun onDestroy() {
-        userDisconnected = true
+        // 화면을 닫아도 연결은 유지 (시계 조작용). 해제는 '연결 해제' 버튼 또는 알림에서.
         main.removeCallbacksAndMessages(null)
-        client.disconnect(silent = true)
+        if (RemoteHub.uiListener === this) RemoteHub.uiListener = null
+        if (mouseMode) client.send("CURSOR OFF")
         super.onDestroy()
     }
 }

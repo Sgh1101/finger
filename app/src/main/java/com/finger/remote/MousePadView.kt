@@ -1,0 +1,138 @@
+package com.finger.remote
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.SystemClock
+import android.util.AttributeSet
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import kotlin.math.hypot
+import kotlin.math.min
+
+/**
+ * 노트북 터치패드처럼 동작하는 뷰.
+ *  - 한 손가락 이동 = 커서 이동 (빠르게 움직일수록 더 멀리: 가속)
+ *  - 탭 = 클릭, 두 번 탭 = 더블클릭, 길게 누르기 = 길게 클릭
+ *  - 두 손가락으로 쓸기 = 커서 위치에서 스크롤(스와이프)
+ */
+class MousePadView @JvmOverloads constructor(
+    context: Context, attrs: AttributeSet? = null,
+) : View(context, attrs) {
+
+    interface Callback {
+        fun onMove(dx: Float, dy: Float)
+        fun onClick()
+        fun onDoubleClick()
+        fun onLongClick(ms: Long)
+        fun onScroll(durationMs: Long, dx: Float, dy: Float)
+    }
+
+    var callback: Callback? = null
+    /** 감도 0.5 ~ 3.0 */
+    var sensitivity = 1.2f
+
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    private var lastX = 0f
+    private var lastY = 0f
+    private var lastT = 0L
+    private var downT = 0L
+    private var travel = 0f
+    private var twoFinger = false
+    private var longPressing = false
+    private var sx = 0f
+    private var sy = 0f
+    private var scrollStartT = 0L
+    private var accX = 0f
+    private var accY = 0f
+    private var lastSend = 0L
+
+    private val fingerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#554D8BFF") }
+    private var fx = -1f
+    private var fy = -1f
+
+    private val detector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent) = true
+        override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+            if (!twoFinger) callback?.onClick(); return true
+        }
+        override fun onDoubleTap(e: MotionEvent): Boolean {
+            if (!twoFinger) callback?.onDoubleClick(); return true
+        }
+        override fun onLongPress(e: MotionEvent) {
+            if (!twoFinger && travel < slop * 2) {
+                longPressing = true
+                performHapticFeedback(HAPTIC_FEEDBACK_ENABLED)
+            }
+        }
+    }).apply { setIsLongpressEnabled(true) }
+
+    private fun cx(e: MotionEvent): Float { var s = 0f; for (i in 0 until e.pointerCount) s += e.getX(i); return s / e.pointerCount }
+    private fun cy(e: MotionEvent): Float { var s = 0f; for (i in 0 until e.pointerCount) s += e.getY(i); return s / e.pointerCount }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        detector.onTouchEvent(e)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                lastX = e.x; lastY = e.y; lastT = e.eventTime; downT = e.eventTime
+                travel = 0f; twoFinger = false; longPressing = false
+                accX = 0f; accY = 0f
+                fx = e.x; fy = e.y; invalidate()
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (e.pointerCount == 2) {
+                    twoFinger = true
+                    flush()
+                    sx = cx(e); sy = cy(e); scrollStartT = e.eventTime
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                fx = e.x; fy = e.y; invalidate()
+                if (twoFinger) return true
+                val dx = e.x - lastX
+                val dy = e.y - lastY
+                val dt = (e.eventTime - lastT).coerceAtLeast(1)
+                travel += hypot(dx, dy)
+                // 가속: 천천히 = 정밀, 빠르게 = 멀리
+                val speed = hypot(dx, dy) / dt          // px/ms
+                val accel = 1f + min(speed * 0.6f, 2.5f)
+                val k = sensitivity * accel / width
+                accX += dx * k; accY += dy * k
+                lastX = e.x; lastY = e.y; lastT = e.eventTime
+                val now = SystemClock.uptimeMillis()
+                if (now - lastSend >= 16) flush()       // 최대 약 60회/초
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (twoFinger && e.pointerCount == 2) {
+                    val ex = cx(e); val ey = cy(e)
+                    val dx = (ex - sx) / width
+                    val dy = (ey - sy) / width
+                    if (hypot(dx, dy) > 0.03f) callback?.onScroll(e.eventTime - scrollStartT, dx, dy)
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                flush()
+                if (longPressing && !twoFinger) callback?.onLongClick(e.eventTime - downT)
+                fx = -1f; invalidate()
+            }
+            MotionEvent.ACTION_CANCEL -> { fx = -1f; invalidate() }
+        }
+        return true
+    }
+
+    private fun flush() {
+        if (accX != 0f || accY != 0f) {
+            callback?.onMove(accX, accY)
+            accX = 0f; accY = 0f
+        }
+        lastSend = SystemClock.uptimeMillis()
+    }
+
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        if (fx >= 0) c.drawCircle(fx, fy, 70f, fingerPaint)
+    }
+}

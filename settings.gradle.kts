@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "FingerRemote"
-include(":app")
+include(":app", ":wear")

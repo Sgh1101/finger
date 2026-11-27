@@ -3,13 +3,17 @@ package com.finger.remote
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.Context
+import android.graphics.PixelFormat
 import android.graphics.Path
 import android.graphics.Point
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.widget.ImageView
 
 /**
  * 패드(수신기)의 핵심. 접근성 서비스의 dispatchGesture()로
@@ -34,6 +38,7 @@ class GestureService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        hideCursor()
         server?.stop()
         server = null
         instance = null
@@ -73,6 +78,14 @@ class GestureService : AccessibilityService() {
                     }
                     if (pts.size >= 2) swipe(pts, dur)
                 }
+                // ----- 마우스 모드 -----
+                "CURSOR" -> if (t[1] == "ON") showCursor() else hideCursor()
+                "MOVE" -> moveCursor(t[1].toFloat(), t[2].toFloat())
+                "CENTER" -> { val s = screen(); cx = s.x / 2f; cy = s.y / 2f; showCursor() }
+                "CLICK" -> { showCursor(); tapPx(cx, cy) }
+                "DCLICK" -> { showCursor(); doubleTapPx(cx, cy) }
+                "LCLICK" -> { showCursor(); dispatch(GestureDescription.Builder().addStroke(strokeAt(cx, cy, 0, t[1].toLong().coerceIn(500, 10_000))).build()) }
+                "CSWIPE" -> cursorSwipe(t[1].toLong(), t[2].toFloat(), t[3].toFloat())
                 "BACK" -> performGlobalAction(GLOBAL_ACTION_BACK)
                 "HOME" -> performGlobalAction(GLOBAL_ACTION_HOME)
             }
@@ -111,6 +124,91 @@ class GestureService : AccessibilityService() {
 
     private fun longPress(x: Float, y: Float, ms: Long) =
         dispatch(GestureDescription.Builder().addStroke(tapStroke(x, y, 0, ms.coerceIn(500, 10_000))).build())
+
+    // ================= 마우스 커서 =================
+    private var cursorView: ImageView? = null
+    private var cursorParams: WindowManager.LayoutParams? = null
+    private var cx = -1f
+    private var cy = -1f
+    private val autoHide = Runnable { hideCursor() }
+
+    private fun showCursor() {
+        val s = screen()
+        if (cx < 0) { cx = s.x / 2f; cy = s.y / 2f }
+        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        if (cursorView == null) {
+            val v = ImageView(this).apply { setImageResource(R.drawable.cursor) }
+            val size = (36 * resources.displayMetrics.density).toInt()
+            val p = WindowManager.LayoutParams(
+                size, size,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                // 터치를 가로채지 않음 → 커서 아래 앱에 클릭이 그대로 전달됨
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                if (Build.VERSION.SDK_INT >= 28) {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+            try {
+                wm.addView(v, p)
+                cursorView = v; cursorParams = p
+            } catch (e: Exception) {
+                Log.w(TAG, "cursor overlay failed", e); return
+            }
+        }
+        cursorParams?.let {
+            // 화살표 끝(이미지 왼쪽 위 약간 안쪽)이 실제 클릭 지점이 되도록 보정
+            val off = 1.5f * resources.displayMetrics.density
+            it.x = (cx - off).toInt(); it.y = (cy - off).toInt()
+            runCatching { wm.updateViewLayout(cursorView, it) }
+        }
+        main.removeCallbacks(autoHide)
+        main.postDelayed(autoHide, 20_000)
+    }
+
+    private fun hideCursor() {
+        main.removeCallbacks(autoHide)
+        cursorView?.let {
+            runCatching { (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(it) }
+        }
+        cursorView = null; cursorParams = null
+    }
+
+    /** dx, dy: 폰 패드 너비 기준 비율 → 이 화면의 짧은 변 길이로 환산 (가로/세로 같은 비율로 움직임) */
+    private fun moveCursor(dx: Float, dy: Float) {
+        val s = screen()
+        if (cx < 0) { cx = s.x / 2f; cy = s.y / 2f }
+        val unit = minOf(s.x, s.y).toFloat()
+        cx = (cx + dx * unit).coerceIn(0f, s.x - 1f)
+        cy = (cy + dy * unit).coerceIn(0f, s.y - 1f)
+        showCursor()
+    }
+
+    /** 두 손가락 스크롤 = 커서 위치에서 같은 방향으로 스와이프 */
+    private fun cursorSwipe(ms: Long, dx: Float, dy: Float) {
+        showCursor()
+        val s = screen()
+        val unit = minOf(s.x, s.y) * 1.5f
+        val ex = (cx + dx * unit).coerceIn(0f, s.x - 1f)
+        val ey = (cy + dy * unit).coerceIn(0f, s.y - 1f)
+        val path = Path().apply { moveTo(cx, cy); lineTo(ex, ey) }
+        dispatch(GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, ms.coerceIn(60, 1500))).build())
+    }
+
+    private fun strokeAt(x: Float, y: Float, start: Long, dur: Long) =
+        GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, start, dur)
+
+    private fun tapPx(x: Float, y: Float) =
+        dispatch(GestureDescription.Builder().addStroke(strokeAt(x, y, 0, 40)).build())
+
+    private fun doubleTapPx(x: Float, y: Float) =
+        dispatch(GestureDescription.Builder().addStroke(strokeAt(x, y, 0, 40)).addStroke(strokeAt(x, y, 130, 40)).build())
 
     private fun dispatch(g: GestureDescription) {
         val ok = dispatchGesture(g, null, null)

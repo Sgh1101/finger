@@ -26,6 +26,9 @@ object Prefs {
     fun volumeKeys(c: Context) = sp(c).getBoolean("volKeys", true)
     fun setVolumeKeys(c: Context, v: Boolean) = sp(c).edit().putBoolean("volKeys", v).apply()
 
+    fun sens(c: Context) = sp(c).getInt("sens", 7)
+    fun setSens(c: Context, v: Int) = sp(c).edit().putInt("sens", v).apply()
+
     fun autoSec(c: Context) = sp(c).getInt("autoSec", 15)
     fun setAutoSec(c: Context, v: Int) = sp(c).edit().putInt("autoSec", v).apply()
 }
