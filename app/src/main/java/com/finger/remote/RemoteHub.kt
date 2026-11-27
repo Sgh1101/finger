@@ -117,6 +117,7 @@ object RemoteHub : RemoteClient.Listener {
         reconnecting = false
         attempts = 0
         startKeepAlive()
+        Settings.pushAll(app) // 패드에 최신 설정 전송
         pending?.let { (cmd, t) ->
             if (SystemClock.elapsedRealtime() - t < 5000) client.send(cmd)
         }

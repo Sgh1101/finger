@@ -75,8 +75,11 @@ class GestureService : AccessibilityService() {
         if (t.isEmpty()) return
         try {
             when (t[0]) {
-                "NEXT" -> swipe(listOf(0.5f to 0.75f, 0.5f to 0.25f), 220)
-                "PREV" -> swipe(listOf(0.5f to 0.25f, 0.5f to 0.75f), 220)
+                "NEXT" -> navSwipe(forward = true)
+                "PREV" -> navSwipe(forward = false)
+                "LIKE" -> doubleTap(cfgF("t_x", 0.5f), cfgF("t_y", 0.5f))
+                "PAUSE" -> tap(cfgF("t_x", 0.5f), cfgF("t_y", 0.5f))
+                "CFG" -> setCfg(t[1], t.getOrElse(2) { "" })
                 "TAP" -> tap(t[1].toFloat(), t[2].toFloat())
                 "DTAP" -> doubleTap(t[1].toFloat(), t[2].toFloat())
                 "LONG" -> longPress(t[1].toFloat(), t[2].toFloat(), t[3].toLong())
@@ -104,6 +107,32 @@ class GestureService : AccessibilityService() {
         }
     }
 
+    // ================= 패드 설정 (폰에서 CFG로 전송, 여기 저장) =================
+    private val cfg by lazy { getSharedPreferences("padcfg", Context.MODE_PRIVATE) }
+    private fun cfgF(k: String, d: Float) = cfg.getString(k, null)?.toFloatOrNull() ?: d
+    private fun cfgS(k: String, d: String) = cfg.getString(k, null) ?: d
+
+    private fun setCfg(k: String, v: String) {
+        cfg.edit().putString(k, v).apply()
+        if (k.startsWith("c_") && cursorView != null) { hideCursor(); showCursor() } // 커서 모양 즉시 반영
+    }
+
+    /** 다음/이전: 설정된 방향·길이·시간·위치로 스와이프 */
+    private fun navSwipe(forward: Boolean) {
+        val len = cfgF("n_len", 0.5f).coerceIn(0.1f, 0.9f)
+        val ms = cfgF("n_ms", 220f).toLong()
+        val c = cfgF("n_cross", 0.5f)
+        val a = 0.5f + len / 2; val b = 0.5f - len / 2
+        // 'up' = 손가락을 위로 쓸어서 다음 영상
+        val (from, to) = when (cfgS("n_dir", "up")) {
+            "left" -> (a to c) to (b to c)
+            "right" -> (b to c) to (a to c)
+            "down" -> (c to b) to (c to a)
+            else -> (c to a) to (c to b)
+        }
+        swipe(if (forward) listOf(from, to) else listOf(to, from), ms)
+    }
+
     private fun swipe(points: List<Pair<Float, Float>>, durationMs: Long) {
         val path = Path()
         points.forEachIndexed { i, (x, y) ->
@@ -120,15 +149,18 @@ class GestureService : AccessibilityService() {
         return GestureDescription.StrokeDescription(p, start, dur)
     }
 
+    private val tapMs get() = cfgF("t_tap_ms", 40f).toLong().coerceIn(10, 300)
+    private val dgap get() = cfgF("t_dgap", 130f).toLong().coerceIn(40, 400)
+
     private fun tap(x: Float, y: Float) =
-        dispatch(GestureDescription.Builder().addStroke(tapStroke(x, y, 0, 40)).build())
+        dispatch(GestureDescription.Builder().addStroke(tapStroke(x, y, 0, tapMs)).build())
 
     /** 더블탭 = 좋아요(릴스/틱톡). 한 제스처 안에 탭 2번을 넣어 네트워크 지연과 무관하게 정확한 간격 보장 */
     private fun doubleTap(x: Float, y: Float) =
         dispatch(
             GestureDescription.Builder()
-                .addStroke(tapStroke(x, y, 0, 40))
-                .addStroke(tapStroke(x, y, 130, 40))
+                .addStroke(tapStroke(x, y, 0, tapMs))
+                .addStroke(tapStroke(x, y, tapMs + dgap, tapMs))
                 .build()
         )
 
@@ -147,8 +179,16 @@ class GestureService : AccessibilityService() {
         if (cx < 0) { cx = s.x / 2f; cy = s.y / 2f }
         val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         if (cursorView == null) {
-            val v = ImageView(this).apply { setImageResource(R.drawable.cursor) }
-            val size = (36 * resources.displayMetrics.density).toInt()
+            val tint = when (cfgS("c_color", "white")) {
+                "black" -> 0xFF111111.toInt(); "red" -> 0xFFFF3B3B.toInt(); "yellow" -> 0xFFFFE03B.toInt()
+                "blue" -> 0xFF3B8BFF.toInt(); "green" -> 0xFF3DDC84.toInt(); else -> 0
+            }
+            val v = ImageView(this).apply {
+                setImageResource(R.drawable.cursor)
+                if (tint != 0) setColorFilter(tint, android.graphics.PorterDuff.Mode.MULTIPLY)
+                alpha = cfgF("c_alpha", 1f).coerceIn(0.2f, 1f)
+            }
+            val size = (cfgF("c_size", 36f) * resources.displayMetrics.density).toInt()
             val p = WindowManager.LayoutParams(
                 size, size,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -178,7 +218,8 @@ class GestureService : AccessibilityService() {
             runCatching { wm.updateViewLayout(cursorView, it) }
         }
         main.removeCallbacks(autoHide)
-        main.postDelayed(autoHide, 20_000)
+        val hide = cfgF("c_hide", 20f)
+        if (hide > 0) main.postDelayed(autoHide, (hide * 1000).toLong())
     }
 
     private fun hideCursor() {
@@ -215,10 +256,10 @@ class GestureService : AccessibilityService() {
         GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, start, dur)
 
     private fun tapPx(x: Float, y: Float) =
-        dispatch(GestureDescription.Builder().addStroke(strokeAt(x, y, 0, 40)).build())
+        dispatch(GestureDescription.Builder().addStroke(strokeAt(x, y, 0, tapMs)).build())
 
     private fun doubleTapPx(x: Float, y: Float) =
-        dispatch(GestureDescription.Builder().addStroke(strokeAt(x, y, 0, 40)).addStroke(strokeAt(x, y, 130, 40)).build())
+        dispatch(GestureDescription.Builder().addStroke(strokeAt(x, y, 0, tapMs)).addStroke(strokeAt(x, y, tapMs + dgap, tapMs)).build())
 
     private fun dispatch(g: GestureDescription) {
         val ok = dispatchGesture(g, null, null)

@@ -1,0 +1,117 @@
+package com.finger.remote
+
+import android.content.Context
+import java.util.Locale
+
+/**
+ * 모든 설정의 정의(제목·범위·기본값)를 한 곳에 모음.
+ * pad = true 인 항목은 패드에서 실행되는 값 → 바뀌면 "CFG 키 값" 명령으로 패드에 전송·저장됨.
+ */
+object Settings {
+
+    sealed class Item(val key: String)
+    class Section(val title: String) : Item("")
+    class Slider(
+        key: String, val title: String, val min: Float, val max: Float, val step: Float,
+        val def: Float, val pad: Boolean = false, val desc: String = "",
+        val fmt: (Float) -> String = { String.format(Locale.US, "%.1f", it) },
+    ) : Item(key)
+    class Toggle(key: String, val title: String, val def: Boolean, val pad: Boolean = false, val desc: String = "") : Item(key)
+    class Choice(
+        key: String, val title: String, val options: List<Pair<String, String>>, val def: String,
+        val pad: Boolean = false,
+    ) : Item(key)
+
+    private val x = { v: Float -> String.format(Locale.US, "×%.1f", v) }
+    private val pct = { v: Float -> "${(v * 100).toInt()}%" }
+    private val ms = { v: Float -> "${v.toInt()}ms" }
+    private val sec = { v: Float -> if (v <= 0f) "안 숨김" else "${v.toInt()}초" }
+    private val dp = { v: Float -> "${v.toInt()}dp" }
+
+    val items: List<Item> = listOf(
+        Section("🖱 마우스 – 커서 움직임"),
+        Slider("m_speed", "커서 속도", 0.2f, 5f, 0.1f, 1.2f, fmt = x, desc = "손가락을 같은 거리만큼 움직였을 때 커서가 가는 거리"),
+        Slider("m_accel", "가속 강도", 0f, 3f, 0.1f, 1f, fmt = { if (it == 0f) "끔" else x(it) },
+            desc = "빠르게 움직일수록 더 멀리 가게 함. 0이면 손가락 이동과 정확히 비례"),
+        Slider("m_accel_max", "최대 가속", 1f, 6f, 0.5f, 3.5f, fmt = x, desc = "가속이 붙어도 이 배수 이상은 빨라지지 않음"),
+        Slider("m_smooth", "떨림 보정", 0f, 0.8f, 0.1f, 0f, fmt = { if (it == 0f) "끔" else pct(it) },
+            desc = "커서가 미세하게 떨리면 올리세요 (높을수록 부드럽지만 약간 늦게 따라옴)"),
+        Toggle("m_tap_click", "패드 탭 = 클릭", true, desc = "끄면 아래 클릭 버튼으로만 클릭"),
+
+        Section("🖱 마우스 – 스크롤"),
+        Slider("m_scroll", "스크롤 거리", 0.3f, 3f, 0.1f, 1f, fmt = x, desc = "두 손가락으로 쓸었을 때 패드에서 밀리는 거리"),
+        Slider("m_scroll_speed", "스크롤 속도", 0.3f, 3f, 0.1f, 1f, fmt = x, desc = "높을수록 더 빠르게 튕김 (영상 넘기기는 빠른 게 잘 됨)"),
+        Toggle("m_scroll_invert", "스크롤 방향 반대로", false),
+
+        Section("🎯 커서 모양 (패드)"),
+        Slider("c_size", "커서 크기", 16f, 96f, 4f, 36f, pad = true, fmt = dp),
+        Choice("c_color", "커서 색", listOf("white" to "흰색", "black" to "검정", "red" to "빨강",
+            "yellow" to "노랑", "blue" to "파랑", "green" to "초록"), "white", pad = true),
+        Slider("c_alpha", "커서 불투명도", 0.3f, 1f, 0.05f, 1f, pad = true, fmt = pct),
+        Slider("c_hide", "자동 숨김", 0f, 120f, 5f, 20f, pad = true, fmt = sec, desc = "조작이 없으면 커서를 숨기는 시간"),
+
+        Section("⬆ 다음/이전 영상 넘기기 (패드)"),
+        Choice("n_dir", "넘기는 방향", listOf("up" to "위로 쓸기 (릴스·쇼츠·틱톡)", "left" to "왼쪽으로 쓸기 (스토리·사진)",
+            "down" to "아래로 쓸기", "right" to "오른쪽으로 쓸기"), "up", pad = true),
+        Slider("n_len", "스와이프 길이", 0.15f, 0.85f, 0.05f, 0.5f, pad = true, fmt = pct, desc = "화면 대비 쓸어 넘기는 거리"),
+        Slider("n_ms", "스와이프 시간", 60f, 800f, 20f, 220f, pad = true, fmt = ms, desc = "짧을수록 빠르게 튕김. 안 넘어가면 줄이고, 두 개씩 넘어가면 늘리세요"),
+        Slider("n_cross", "스와이프 위치", 0.1f, 0.9f, 0.05f, 0.5f, pad = true, fmt = pct,
+            desc = "세로 넘기기면 가로 위치, 가로 넘기기면 세로 위치 (버튼 위를 피할 때)"),
+
+        Section("❤ 좋아요 / ⏯ 정지 (패드)"),
+        Slider("t_x", "탭 위치 (가로)", 0.05f, 0.95f, 0.05f, 0.5f, pad = true, fmt = pct),
+        Slider("t_y", "탭 위치 (세로)", 0.05f, 0.95f, 0.05f, 0.5f, pad = true, fmt = pct),
+        Slider("t_dgap", "더블탭 간격", 60f, 300f, 10f, 130f, pad = true, fmt = ms, desc = "좋아요가 안 눌리면 줄여보세요"),
+        Slider("t_tap_ms", "탭 누르는 시간", 20f, 200f, 10f, 40f, pad = true, fmt = ms),
+
+        Section("👆 터치 모드"),
+        Slider("s_len", "스와이프 거리 배율", 0.5f, 2.5f, 0.1f, 1f, fmt = x, desc = "폰에서 쓴 거리 대비 패드에서 쓸리는 거리"),
+        Slider("s_speed", "스와이프 속도 배율", 0.3f, 3f, 0.1f, 1f, fmt = x, desc = "1보다 크면 패드에서 더 빠르게 재생"),
+
+        Section("⚙ 일반"),
+        Toggle("g_haptic", "진동 피드백", true),
+        Toggle("g_vol", "볼륨키로 넘기기", true),
+        Toggle("g_vol_invert", "볼륨키 방향 반대로", false, desc = "기본: 볼륨↓ = 다음, 볼륨↑ = 이전"),
+        Toggle("g_screen_on", "리모컨 화면 켜짐 유지", true),
+        Slider("g_auto", "자동 넘기기 간격", 3f, 120f, 1f, 15f, fmt = { "${it.toInt()}초" }),
+    )
+
+    private val byKey = items.filter { it.key.isNotEmpty() }.associateBy { it.key }
+    private fun sp(c: Context) = c.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    fun f(c: Context, key: String): Float {
+        val d = (byKey[key] as Slider).def
+        return sp(c).getFloat(key, d)
+    }
+    fun b(c: Context, key: String): Boolean = sp(c).getBoolean(key, (byKey[key] as Toggle).def)
+    fun s(c: Context, key: String): String = sp(c).getString(key, (byKey[key] as Choice).def) ?: ""
+
+    fun setF(c: Context, key: String, v: Float) { sp(c).edit().putFloat(key, v).apply(); pushIfPad(key, fmt(v)) }
+    fun setB(c: Context, key: String, v: Boolean) { sp(c).edit().putBoolean(key, v).apply(); pushIfPad(key, v.toString()) }
+    fun setS(c: Context, key: String, v: String) { sp(c).edit().putString(key, v).apply(); pushIfPad(key, v) }
+
+    fun reset(c: Context) {
+        sp(c).edit().clear().apply()
+        pushAll(c)
+    }
+
+    private fun fmt(v: Float) = String.format(Locale.US, "%.3f", v)
+
+    private fun pushIfPad(key: String, value: String) {
+        val item = byKey[key] ?: return
+        val pad = when (item) { is Slider -> item.pad; is Toggle -> item.pad; is Choice -> item.pad; else -> false }
+        if (pad && RemoteHub.connected) RemoteHub.send("CFG $key $value")
+    }
+
+    /** 연결될 때마다 패드에 전체 설정 전송 */
+    fun pushAll(c: Context) {
+        items.forEach {
+            when (it) {
+                is Slider -> if (it.pad) RemoteHub.send("CFG ${it.key} ${fmt(f(c, it.key))}")
+                is Toggle -> if (it.pad) RemoteHub.send("CFG ${it.key} ${b(c, it.key)}")
+                is Choice -> if (it.pad) RemoteHub.send("CFG ${it.key} ${s(c, it.key)}")
+                else -> {}
+            }
+        }
+    }
+}

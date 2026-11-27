@@ -45,6 +45,8 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     private lateinit var seekAuto: SeekBar
     private lateinit var swVolume: SwitchMaterial
     private lateinit var mouseContainer: View
+    private lateinit var mousePadRef: MousePadView
+    private val txtSens by lazy { findViewById<TextView>(R.id.txtSens) }
     private var mouseMode = false
 
     private lateinit var listBt: LinearLayout
@@ -53,7 +55,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         override fun run() {
             if (client.connected && swAuto.isChecked) {
                 client.send("NEXT")
-                main.postDelayed(this, Prefs.autoSec(this@ControllerActivity) * 1000L)
+                main.postDelayed(this, autoMs())
             }
         }
     }
@@ -61,7 +63,6 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_controller)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         RemoteHub.uiListener = this
         discovery = PadDiscovery(this) { renderPads(it) }
@@ -103,12 +104,16 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         // 마우스 모드
         val mousePad = findViewById<MousePadView>(R.id.mousePad)
         mousePad.callback = this
+        mousePadRef = mousePad
+        // 빠른 속도 조절 (자세한 건 설정 화면) – 0.2 ~ 5.0
         val seekSens = findViewById<SeekBar>(R.id.seekSens)
-        seekSens.progress = Prefs.sens(this)
-        mousePad.sensitivity = 0.5f + Prefs.sens(this) / 10f
+        seekSens.max = 48
         seekSens.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
-                Prefs.setSens(this@ControllerActivity, p); mousePad.sensitivity = 0.5f + p / 10f
+                if (!fromUser) return
+                val v = 0.2f + p * 0.1f
+                Settings.setF(this@ControllerActivity, "m_speed", v); mousePad.sensitivity = v
+                txtSens.text = String.format(java.util.Locale.US, "속도 ×%.1f", v)
             }
             override fun onStartTrackingTouch(s: SeekBar) {}
             override fun onStopTrackingTouch(s: SeekBar) {}
@@ -119,27 +124,30 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
 
         bind(R.id.btnNext) { send("NEXT") }
         bind(R.id.btnPrev) { send("PREV") }
-        bind(R.id.btnLike) { send("DTAP 0.5000 0.5000") }
-        bind(R.id.btnPause) { send("TAP 0.5000 0.5000") }
+        bind(R.id.btnLike) { send("LIKE") }
+        bind(R.id.btnPause) { send("PAUSE") }
+        bind(R.id.btnSettings) { startActivity(android.content.Intent(this, SettingsActivity::class.java)) }
+        bind(R.id.btnSettings2) { startActivity(android.content.Intent(this, SettingsActivity::class.java)) }
         bind(R.id.btnBack) { send("BACK") }
         findViewById<MaterialButton>(R.id.btnDisconnect).setOnClickListener {
             RemoteHub.stop()
         }
 
         // 자동 넘기기: 3~60초
-        seekAuto.progress = Prefs.autoSec(this) - 3
+        seekAuto.max = 117
+        seekAuto.progress = Settings.f(this, "g_auto").toInt() - 3
         updateAutoLabel()
         seekAuto.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
-                Prefs.setAutoSec(this@ControllerActivity, p + 3); updateAutoLabel()
+                if (fromUser) Settings.setF(this@ControllerActivity, "g_auto", (p + 3).toFloat()); updateAutoLabel()
             }
             override fun onStartTrackingTouch(s: SeekBar) {}
             override fun onStopTrackingTouch(s: SeekBar) { restartAuto() }
         })
         swAuto.setOnCheckedChangeListener { _, _ -> restartAuto() }
 
-        swVolume.isChecked = Prefs.volumeKeys(this)
-        swVolume.setOnCheckedChangeListener { _, v -> Prefs.setVolumeKeys(this, v) }
+        swVolume.isChecked = Settings.b(this, "g_vol")
+        swVolume.setOnCheckedChangeListener { _, v -> Settings.setB(this, "g_vol", v) }
 
         // 이미 연결된 상태로 다시 열었으면 바로 조작 화면
         if (RemoteHub.connected) onConnected(RemoteHub.deviceName ?: "패드")
@@ -150,14 +158,32 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     }
 
     private fun updateAutoLabel() {
-        txtAuto.text = "${Prefs.autoSec(this)}초마다 다음 영상으로 넘김"
+        txtAuto.text = "${Settings.f(this, "g_auto").toInt()}초마다 다음 영상으로 넘김"
     }
 
     private fun restartAuto() {
         main.removeCallbacks(autoNext)
         if (swAuto.isChecked && client.connected) {
-            main.postDelayed(autoNext, Prefs.autoSec(this) * 1000L)
+            main.postDelayed(autoNext, autoMs())
         }
+    }
+
+    private fun autoMs() = (Settings.f(this, "g_auto") * 1000).toLong()
+
+    /** 설정 화면에서 돌아올 때마다 최신 설정 반영 */
+    private fun applySettings() {
+        mousePadRef.sensitivity = Settings.f(this, "m_speed")
+        mousePadRef.accel = Settings.f(this, "m_accel")
+        mousePadRef.accelMax = Settings.f(this, "m_accel_max")
+        mousePadRef.smoothing = Settings.f(this, "m_smooth")
+        mousePadRef.tapClick = Settings.b(this, "m_tap_click")
+        findViewById<SeekBar>(R.id.seekSens).progress = ((Settings.f(this, "m_speed") - 0.2f) / 0.1f).toInt()
+        txtSens.text = String.format(java.util.Locale.US, "속도 ×%.1f", Settings.f(this, "m_speed"))
+        swVolume.isChecked = Settings.b(this, "g_vol")
+        seekAuto.progress = Settings.f(this, "g_auto").toInt() - 3
+        updateAutoLabel()
+        if (Settings.b(this, "g_screen_on")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun bind(id: Int, action: () -> Unit) {
@@ -167,7 +193,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     private fun send(cmd: String, haptic: Boolean = true) {
         if (!client.connected && !RemoteHub.reconnecting) return
         RemoteHub.send(cmd) // 재연결 중이면 보관했다가 연결되면 전송
-        if (haptic) window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        if (haptic && Settings.b(this, "g_haptic")) window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         // 수동으로 넘겼으면 자동 넘기기 타이머를 다시 시작
         if (cmd == "NEXT" || cmd == "PREV") restartAuto()
     }
@@ -296,8 +322,14 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
 
     // ---------- 터치패드 콜백 ----------
     override fun onSwipe(points: List<Pair<Float, Float>>, durationMs: Long) {
-        val sb = StringBuilder("SWIPE ").append(durationMs.coerceIn(40, 1500))
-        points.forEach { (x, y) -> sb.append(' ').append(Protocol.fmt(x)).append(',').append(Protocol.fmt(y)) }
+        val lenK = Settings.f(this, "s_len")
+        val spd = Settings.f(this, "s_speed")
+        val (x0, y0) = points.first()
+        val sb = StringBuilder("SWIPE ").append((durationMs / spd).toLong().coerceIn(40, 1500))
+        points.forEach { (x, y) ->
+            // 시작점 기준으로 거리 배율 적용
+            sb.append(' ').append(Protocol.fmt(x0 + (x - x0) * lenK)).append(',').append(Protocol.fmt(y0 + (y - y0) * lenK))
+        }
         send(sb.toString())
     }
 
@@ -311,15 +343,18 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     override fun onClick() = send("CLICK")
     override fun onDoubleClick() = send("DCLICK")
     override fun onLongClick(ms: Long) = send("LCLICK $ms")
-    override fun onScroll(durationMs: Long, dx: Float, dy: Float) =
-        send("CSWIPE $durationMs ${"%.4f".format(java.util.Locale.US, dx)} ${"%.4f".format(java.util.Locale.US, dy)}")
+    override fun onScroll(durationMs: Long, dx: Float, dy: Float) {
+        val k = Settings.f(this, "m_scroll") * if (Settings.b(this, "m_scroll_invert")) -1 else 1
+        val ms = (durationMs / Settings.f(this, "m_scroll_speed")).toLong()
+        send("CSWIPE $ms ${"%.4f".format(java.util.Locale.US, dx * k)} ${"%.4f".format(java.util.Locale.US, dy * k)}")
+    }
 
     // ---------- 볼륨키: 아래 = 다음, 위 = 이전 ----------
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (client.connected && swVolume.isChecked) {
             when (keyCode) {
-                KeyEvent.KEYCODE_VOLUME_DOWN -> { send("NEXT"); return true }
-                KeyEvent.KEYCODE_VOLUME_UP -> { send("PREV"); return true }
+                KeyEvent.KEYCODE_VOLUME_DOWN -> { send(if (Settings.b(this, "g_vol_invert")) "PREV" else "NEXT"); return true }
+                KeyEvent.KEYCODE_VOLUME_UP -> { send(if (Settings.b(this, "g_vol_invert")) "NEXT" else "PREV"); return true }
             }
         }
         return super.onKeyDown(keyCode, event)
@@ -327,6 +362,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
 
     override fun onResume() {
         super.onResume()
+        applySettings()
         if (!client.connected) discovery.start()
     }
 

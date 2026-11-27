@@ -36,8 +36,8 @@ class WatchActivity : Activity(), MessageClient.OnMessageReceivedListener {
 
         findViewById<View>(R.id.btnNext).setOnClickListener { send("NEXT") }
         findViewById<View>(R.id.btnPrev).setOnClickListener { send("PREV") }
-        findViewById<View>(R.id.btnLike).setOnClickListener { send("DTAP 0.5000 0.5000") }
-        findViewById<View>(R.id.btnPause).setOnClickListener { send("TAP 0.5000 0.5000") }
+        findViewById<View>(R.id.btnLike).setOnClickListener { send("LIKE") }
+        findViewById<View>(R.id.btnPause).setOnClickListener { send("PAUSE") }
         findViewById<View>(R.id.btnSettings).setOnClickListener {
             startActivity(android.content.Intent(this, SettingsActivity::class.java))
         }

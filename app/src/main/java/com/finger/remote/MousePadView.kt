@@ -32,8 +32,18 @@ class MousePadView @JvmOverloads constructor(
     }
 
     var callback: Callback? = null
-    /** 감도 0.5 ~ 3.0 */
+    /** 커서 속도 배율 */
     var sensitivity = 1.2f
+    /** 가속 강도 (0 = 가속 없음) */
+    var accel = 1f
+    /** 최대 가속 배수 */
+    var accelMax = 3.5f
+    /** 떨림 보정 0~0.8 (지수 이동 평균 가중치) */
+    var smoothing = 0f
+    /** 패드 탭으로 클릭할지 */
+    var tapClick = true
+    private var smX = 0f
+    private var smY = 0f
 
     private val slop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private var lastX = 0f
@@ -57,10 +67,10 @@ class MousePadView @JvmOverloads constructor(
     private val detector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent) = true
         override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-            if (!twoFinger) callback?.onClick(); return true
+            if (!twoFinger && tapClick) callback?.onClick(); return true
         }
         override fun onDoubleTap(e: MotionEvent): Boolean {
-            if (!twoFinger) callback?.onDoubleClick(); return true
+            if (!twoFinger && tapClick) callback?.onDoubleClick(); return true
         }
         override fun onLongPress(e: MotionEvent) {
             if (!twoFinger && travel < slop * 2) {
@@ -79,7 +89,7 @@ class MousePadView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 lastX = e.x; lastY = e.y; lastT = e.eventTime; downT = e.eventTime
                 travel = 0f; twoFinger = false; longPressing = false
-                accX = 0f; accY = 0f
+                accX = 0f; accY = 0f; smX = 0f; smY = 0f
                 fx = e.x; fy = e.y; invalidate()
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
@@ -98,9 +108,12 @@ class MousePadView @JvmOverloads constructor(
                 travel += hypot(dx, dy)
                 // 가속: 천천히 = 정밀, 빠르게 = 멀리
                 val speed = hypot(dx, dy) / dt          // px/ms
-                val accel = 1f + min(speed * 0.6f, 2.5f)
-                val k = sensitivity * accel / width
-                accX += dx * k; accY += dy * k
+                val gain = min(1f + speed * 0.6f * accel, accelMax.coerceAtLeast(1f))
+                val k = sensitivity * gain / width
+                // 떨림 보정: 이전 움직임과 섞어서 부드럽게
+                smX = smX * smoothing + dx * (1 - smoothing)
+                smY = smY * smoothing + dy * (1 - smoothing)
+                accX += smX * k; accY += smY * k
                 lastX = e.x; lastY = e.y; lastT = e.eventTime
                 val now = SystemClock.uptimeMillis()
                 if (now - lastSend >= 16) flush()       // 최대 약 60회/초
