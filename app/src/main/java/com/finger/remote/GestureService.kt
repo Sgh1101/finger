@@ -30,6 +30,15 @@ class GestureService : AccessibilityService() {
         ReceiverState.update { it.copy(serviceOn = true) }
         server = RemoteServer(this, { Prefs.pin(this) }) { cmd -> main.post { execute(cmd) } }
             .also { it.start() }
+        // 블루투스를 나중에 켜도 자동으로 블루투스 서버 시작
+        registerReceiver(btReceiver, android.content.IntentFilter(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED))
+    }
+
+    private val btReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: android.content.Intent) {
+            val st = i.getIntExtra(android.bluetooth.BluetoothAdapter.EXTRA_STATE, -1)
+            if (st == android.bluetooth.BluetoothAdapter.STATE_ON) main.postDelayed({ server?.startBluetooth() }, 1000)
+        }
     }
 
     fun startBluetooth() = server?.startBluetooth()
@@ -39,6 +48,7 @@ class GestureService : AccessibilityService() {
 
     override fun onDestroy() {
         hideCursor()
+        runCatching { unregisterReceiver(btReceiver) }
         server?.stop()
         server = null
         instance = null

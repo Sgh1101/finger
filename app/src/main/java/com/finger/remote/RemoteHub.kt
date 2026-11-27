@@ -1,22 +1,38 @@
 package com.finger.remote
 
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import com.google.android.gms.wearable.Wearable
 
 /**
  * 폰 쪽 연결을 앱 전체에서 하나로 관리.
- * 리모컨 화면이 닫혀도, 시계에서 온 명령도 같은 연결로 패드에 보냅니다.
+ *  - 리모컨 화면을 닫아도, 앱을 최근 앱에서 지워도 연결 유지(포그라운드 서비스)
+ *  - 예기치 않게 끊기면 자동 재연결(1→2→3→5→10→15초 간격으로 계속 시도)
+ *  - 재연결 중에 누른 명령(시계 등)은 다시 연결되면 보냄(5초 이내 것만)
+ *  - 앱 프로세스가 죽어도 서비스가 다시 살아나면 마지막 패드로 자동 재접속
  */
 object RemoteHub : RemoteClient.Listener {
     private lateinit var app: Context
     lateinit var client: RemoteClient
         private set
+    private val main = Handler(Looper.getMainLooper())
+
     @Volatile var deviceName: String? = null
         private set
+    @Volatile var reconnecting = false
+        private set
     var uiListener: RemoteClient.Listener? = null
+
+    private var attempts = 0
+    private var pending: Pair<String, Long>? = null
+    private val delays = longArrayOf(1000, 2000, 3000, 5000, 10_000, 15_000)
 
     fun init(c: Context) {
         app = c.applicationContext
@@ -25,18 +41,106 @@ object RemoteHub : RemoteClient.Listener {
 
     val connected get() = client.connected
 
-    fun send(cmd: String) = client.send(cmd)
+    // ---------- 연결 시작 / 종료 ----------
+    fun connectTcp(host: String, port: Int, pin: String) {
+        Prefs.saveTarget(app, "tcp", "$host:$port", pin)
+        start()
+    }
 
+    fun connectBt(address: String, pin: String) {
+        Prefs.saveTarget(app, "bt", address, pin)
+        start()
+    }
+
+    private fun start() {
+        main.removeCallbacks(retry)
+        attempts = 0
+        reconnecting = false
+        Prefs.setAutoReconnect(app, true)
+        dial()
+    }
+
+    /** 사용자가 직접 끊을 때만 호출 → 자동 재연결 중지 */
+    fun stop() {
+        Prefs.setAutoReconnect(app, false)
+        main.removeCallbacks(retry)
+        reconnecting = false
+        pending = null
+        client.disconnect()
+        app.stopService(Intent(app, KeepAliveService::class.java))
+    }
+
+    /** 앱/서비스가 다시 살아났을 때: 마지막으로 연결했던 패드에 자동 재접속 */
+    fun restoreIfNeeded() {
+        if (connected || reconnecting) return
+        if (!Prefs.autoReconnect(app) || Prefs.targetType(app).isEmpty()) return
+        reconnecting = true
+        startKeepAlive()
+        dial()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun dial() {
+        val type = Prefs.targetType(app)
+        val addr = Prefs.targetAddr(app)
+        val pin = Prefs.targetPin(app)
+        try {
+            if (type == "bt") {
+                val adapter = (app.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+                client.connectBluetooth(adapter.getRemoteDevice(addr), pin)
+            } else {
+                val host = addr.substringBeforeLast(':')
+                val port = addr.substringAfterLast(':').toIntOrNull() ?: Protocol.DEFAULT_PORT
+                client.connect(host, port, pin)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "dial failed", e)
+            onDisconnected("연결 실패: ${e.message}")
+        }
+    }
+
+    private val retry = Runnable { if (!connected && Prefs.autoReconnect(app)) dial() }
+
+    fun send(cmd: String) {
+        if (connected) {
+            client.send(cmd)
+        } else {
+            // 재연결 중이면 잠깐 보관했다가 연결되면 전송
+            if (cmd != "PING") pending = cmd to SystemClock.elapsedRealtime()
+            restoreIfNeeded()
+        }
+    }
+
+    // ---------- RemoteClient 콜백 ----------
     override fun onConnected(deviceName: String) {
         this.deviceName = deviceName
+        reconnecting = false
+        attempts = 0
         startKeepAlive()
+        pending?.let { (cmd, t) ->
+            if (SystemClock.elapsedRealtime() - t < 5000) client.send(cmd)
+        }
+        pending = null
         uiListener?.onConnected(deviceName)
+        KeepAliveService.refresh(app)
         notifyWatch()
     }
 
     override fun onDisconnected(reason: String) {
         deviceName = null
-        app.stopService(Intent(app, KeepAliveService::class.java))
+        // PIN이 틀린 경우는 재시도해도 소용없음
+        val retryable = Prefs.autoReconnect(app) && !reason.contains("PIN")
+        if (retryable) {
+            reconnecting = true
+            val d = delays[minOf(attempts, delays.size - 1)]
+            attempts++
+            main.removeCallbacks(retry)
+            main.postDelayed(retry, d)
+            KeepAliveService.refresh(app)
+        } else {
+            reconnecting = false
+            app.stopService(Intent(app, KeepAliveService::class.java))
+        }
         uiListener?.onDisconnected(reason)
         notifyWatch()
     }
@@ -46,13 +150,23 @@ object RemoteHub : RemoteClient.Listener {
         try {
             if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(i) else app.startService(i)
         } catch (e: Exception) {
-            Log.w("RemoteHub", "keep-alive service not started", e)
+            Log.w(TAG, "keep-alive service not started", e)
         }
+    }
+
+    fun statusText(): String = when {
+        connected -> "${deviceName ?: "패드"} 연결됨"
+        reconnecting -> "재연결 중… (${attempts}번째 시도)"
+        else -> "연결 안 됨"
     }
 
     /** 연결 상태를 시계에 알림 (시계 앱이 없으면 아무 일도 안 함) */
     fun notifyWatch(targetNode: String? = null) {
-        val msg = (if (connected) "CONNECTED " + (deviceName ?: "") else "DISCONNECTED").toByteArray()
+        val msg = when {
+            connected -> "CONNECTED " + (deviceName ?: "")
+            reconnecting -> "RECONNECTING"
+            else -> "DISCONNECTED"
+        }.toByteArray()
         try {
             val mc = Wearable.getMessageClient(app)
             if (targetNode != null) {
@@ -66,6 +180,8 @@ object RemoteHub : RemoteClient.Listener {
             // Google Play 서비스가 없는 기기 등
         }
     }
+
+    private const val TAG = "RemoteHub"
 }
 
 object WearPaths {

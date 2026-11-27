@@ -8,8 +8,9 @@ class WearRelayService : WearableListenerService() {
     override fun onMessageReceived(e: MessageEvent) {
         when (e.path) {
             WearPaths.CMD -> {
-                if (RemoteHub.connected) RemoteHub.send(String(e.data))
-                else RemoteHub.notifyWatch(e.sourceNodeId)
+                // 끊겨 있으면 send()가 자동 재접속 후 전송
+                RemoteHub.send(String(e.data))
+                if (!RemoteHub.connected) RemoteHub.notifyWatch(e.sourceNodeId)
             }
             WearPaths.HELLO -> RemoteHub.notifyWatch(e.sourceNodeId)
         }

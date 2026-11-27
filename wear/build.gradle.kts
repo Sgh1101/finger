@@ -12,8 +12,8 @@ android {
         applicationId = "com.finger.remote"
         minSdk = 30   // Wear OS 3 (갤럭시 워치4 이상)
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
     buildTypes {
         release {
@@ -31,4 +31,5 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
+    testImplementation("junit:junit:4.13.2")
 }

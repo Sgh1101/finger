@@ -44,7 +44,7 @@ class RemoteClient(private val listener: Listener) {
         val s = Socket()
         s.connect(InetSocketAddress(host, port), 4000)
         s.tcpNoDelay = true
-        s.soTimeout = 20_000
+        s.soTimeout = 30_000
         Conn(s.getInputStream(), s.getOutputStream(), s)
     }
 

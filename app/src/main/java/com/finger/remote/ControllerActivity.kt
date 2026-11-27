@@ -47,11 +47,6 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     private lateinit var mouseContainer: View
     private var mouseMode = false
 
-    private var userDisconnected = false
-    private var lastHost = ""
-    private var lastPort = Protocol.DEFAULT_PORT
-    private var lastPin = ""
-    private var lastBt: BluetoothDevice? = null
     private lateinit var listBt: LinearLayout
 
     private val autoNext = object : Runnable {
@@ -128,8 +123,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         bind(R.id.btnPause) { send("TAP 0.5000 0.5000") }
         bind(R.id.btnBack) { send("BACK") }
         findViewById<MaterialButton>(R.id.btnDisconnect).setOnClickListener {
-            userDisconnected = true
-            client.disconnect()
+            RemoteHub.stop()
         }
 
         // 자동 넘기기: 3~60초
@@ -171,8 +165,8 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     }
 
     private fun send(cmd: String, haptic: Boolean = true) {
-        if (!client.connected) return
-        client.send(cmd)
+        if (!client.connected && !RemoteHub.reconnecting) return
+        RemoteHub.send(cmd) // 재연결 중이면 보관했다가 연결되면 전송
         if (haptic) window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         // 수동으로 넘겼으면 자동 넘기기 타이머를 다시 시작
         if (cmd == "NEXT" || cmd == "PREV") restartAuto()
@@ -186,13 +180,12 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         if (pin.length != 4) { txtConnMsg.text = "PIN 4자리를 입력하세요"; return }
         val host = raw.substringBefore(':')
         val port = raw.substringAfter(':', "").toIntOrNull() ?: Protocol.DEFAULT_PORT
-        lastHost = host; lastPort = port; lastPin = pin; lastBt = null
+
         Prefs.saveLast(this, raw, pin)
         txtConnMsg.text = ""
         btnConnect.isEnabled = false
         btnConnect.text = "연결 중…"
-        userDisconnected = false
-        client.connect(host, port, pin)
+        RemoteHub.connectTcp(host, port, pin)
     }
 
     override fun onConnected(deviceName: String) {
@@ -204,29 +197,44 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         discovery.stop()
         restartAuto()
         if (mouseMode) client.send("CURSOR ON")
+        txtDevice.setTextColor(getColor(R.color.ok))
+        askBatteryExemption()
+    }
+
+    /** 배터리 최적화(삼성 '절전 앱')에서 빼야 백그라운드에서 끊기지 않음 → 한 번만 안내 */
+    @SuppressLint("BatteryLife")
+    private fun askBatteryExemption() {
+        val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+        if (pm.isIgnoringBatteryOptimizations(packageName) || Prefs.askedBattery(this)) return
+        Prefs.setAskedBattery(this)
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("백그라운드 연결 유지")
+            .setMessage("화면을 끄거나 앱을 닫아도 패드 연결이 끊기지 않게 하려면 이 앱을 배터리 최적화에서 제외해야 합니다.\n\n다음 화면에서 '허용'을 눌러주세요.")
+            .setPositiveButton("설정") { _, _ ->
+                runCatching {
+                    startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        android.net.Uri.parse("package:$packageName")))
+                }
+            }
+            .setNegativeButton("나중에", null)
+            .show()
     }
 
     override fun onDisconnected(reason: String) {
         btnConnect.isEnabled = true
         btnConnect.text = "연결"
+        if (RemoteHub.reconnecting) {
+            // 자동 재연결 중에는 조작 화면을 그대로 두고 상태만 표시
+            txtDevice.text = "⟳ " + RemoteHub.statusText()
+            txtDevice.setTextColor(getColor(R.color.sub))
+            return
+        }
         main.removeCallbacks(autoNext)
         swAuto.isChecked = false
-        val wasControlling = panelControl.visibility == View.VISIBLE
         panelControl.visibility = View.GONE
         panelConnect.visibility = View.VISIBLE
         txtConnMsg.text = reason
         discovery.start()
-        // 조작 중 예기치 않게 끊겼으면 한 번 자동 재연결
-        if (wasControlling && !userDisconnected && (lastHost.isNotEmpty() || lastBt != null)) {
-            txtConnMsg.text = "$reason – 재연결 시도 중…"
-            main.postDelayed({
-                if (!client.connected && !userDisconnected) {
-                    val bt = lastBt
-                    if (bt != null) client.connectBluetooth(bt, lastPin)
-                    else client.connect(lastHost, lastPort, lastPin)
-                }
-            }, 1500)
-        }
     }
 
     // ---------- 블루투스 ----------
@@ -266,10 +274,8 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     private fun connectBt(d: BluetoothDevice) {
         val pin = editPin.text.toString().trim()
         if (pin.length != 4) { txtConnMsg.text = "PIN 4자리를 먼저 입력하세요"; editPin.requestFocus(); return }
-        lastBt = d; lastPin = pin; lastHost = ""
         txtConnMsg.text = "블루투스 연결 중…"
-        userDisconnected = false
-        client.connectBluetooth(d, pin)
+        RemoteHub.connectBt(d.address, pin)
     }
 
     private fun renderPads(pads: List<PadDiscovery.Pad>) {

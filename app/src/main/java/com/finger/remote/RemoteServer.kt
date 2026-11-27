@@ -103,7 +103,8 @@ class RemoteServer(
         val who = s.inetAddress?.hostAddress ?: "?"
         try {
             s.tcpNoDelay = true
-            s.soTimeout = 20_000 // 폰이 5초마다 PING → 20초 무응답이면 끊김 처리
+            s.soTimeout = 90_000 // 폰이 5초마다 PING → 90초 무응답이면 끊김 처리(폰 절전 지연 여유)
+            s.keepAlive = true
         } catch (_: Exception) {}
         serve(s.getInputStream(), s.getOutputStream(), who, s)
     }

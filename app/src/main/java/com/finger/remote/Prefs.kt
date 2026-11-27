@@ -26,6 +26,17 @@ object Prefs {
     fun volumeKeys(c: Context) = sp(c).getBoolean("volKeys", true)
     fun setVolumeKeys(c: Context, v: Boolean) = sp(c).edit().putBoolean("volKeys", v).apply()
 
+    // 마지막 연결 대상 (앱이 죽었다 살아나도 자동 재접속하기 위해 저장)
+    fun saveTarget(c: Context, type: String, addr: String, pin: String) =
+        sp(c).edit().putString("tType", type).putString("tAddr", addr).putString("tPin", pin).apply()
+    fun targetType(c: Context) = sp(c).getString("tType", "") ?: ""
+    fun targetAddr(c: Context) = sp(c).getString("tAddr", "") ?: ""
+    fun targetPin(c: Context) = sp(c).getString("tPin", "") ?: ""
+    fun autoReconnect(c: Context) = sp(c).getBoolean("autoRe", false)
+    fun setAutoReconnect(c: Context, v: Boolean) = sp(c).edit().putBoolean("autoRe", v).apply()
+    fun askedBattery(c: Context) = sp(c).getBoolean("askedBat", false)
+    fun setAskedBattery(c: Context) = sp(c).edit().putBoolean("askedBat", true).apply()
+
     fun sens(c: Context) = sp(c).getInt("sens", 7)
     fun setSens(c: Context, v: Int) = sp(c).edit().putInt("sens", v).apply()
 
