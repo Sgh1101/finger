@@ -28,6 +28,8 @@ class GestureService : AccessibilityService() {
             .also { it.start() }
     }
 
+    fun startBluetooth() = server?.startBluetooth()
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
 

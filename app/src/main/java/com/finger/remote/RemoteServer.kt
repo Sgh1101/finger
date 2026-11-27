@@ -1,12 +1,18 @@
 package com.finger.remote
 
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothServerSocket
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.util.Log
 import java.io.BufferedReader
+import java.io.Closeable
+import java.io.InputStream
 import java.io.InputStreamReader
+import java.io.OutputStream
 import java.io.PrintWriter
 import java.net.ServerSocket
 import java.net.Socket
@@ -22,7 +28,8 @@ class RemoteServer(
     private val onCommand: (String) -> Unit,
 ) {
     private var serverSocket: ServerSocket? = null
-    private val clients = CopyOnWriteArrayList<Socket>()
+    private val clients = CopyOnWriteArrayList<Closeable>()
+    private var btServer: BluetoothServerSocket? = null
     private var nsd: NsdManager? = null
     private var regListener: NsdManager.RegistrationListener? = null
     @Volatile private var running = false
@@ -55,6 +62,41 @@ class RemoteServer(
                 ReceiverState.update { it.copy(serverRunning = false) }
             }
         }, "remote-server").start()
+        startBluetooth()
+    }
+
+    /** 블루투스(RFCOMM) 서버: 공유기가 기기 간 통신을 막아도 동작 (기기끼리 미리 페어링 필요) */
+    @SuppressLint("MissingPermission")
+    fun startBluetooth() {
+        if (btServer != null) return
+        val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        if (adapter == null || !adapter.isEnabled) {
+            ReceiverState.update { it.copy(btRunning = false) }
+            return
+        }
+        val ss = try {
+            adapter.listenUsingRfcommWithServiceRecord("FingerRemote", Protocol.BT_UUID)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "no BLUETOOTH_CONNECT permission"); null
+        } catch (e: Exception) {
+            Log.w(TAG, "bt listen failed", e); null
+        } ?: run { ReceiverState.update { it.copy(btRunning = false) }; return }
+        btServer = ss
+        ReceiverState.update { it.copy(btRunning = true) }
+        Thread({
+            try {
+                while (running) {
+                    val bs = ss.accept()
+                    val who = "BT:" + (runCatching { bs.remoteDevice.name }.getOrNull() ?: "?")
+                    Thread({ serve(bs.inputStream, bs.outputStream, who, bs) }, "bt-client").start()
+                }
+            } catch (e: Exception) {
+                Log.d(TAG, "bt server end: ${e.message}")
+            } finally {
+                btServer = null
+                ReceiverState.update { it.copy(btRunning = false) }
+            }
+        }, "bt-server").start()
     }
 
     private fun handle(s: Socket) {
@@ -62,8 +104,14 @@ class RemoteServer(
         try {
             s.tcpNoDelay = true
             s.soTimeout = 20_000 // 폰이 5초마다 PING → 20초 무응답이면 끊김 처리
-            val reader = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.UTF_8))
-            val writer = PrintWriter(s.getOutputStream(), true)
+        } catch (_: Exception) {}
+        serve(s.getInputStream(), s.getOutputStream(), who, s)
+    }
+
+    private fun serve(input: InputStream, output: OutputStream, who: String, conn: Closeable) {
+        try {
+            val reader = BufferedReader(InputStreamReader(input, Charsets.UTF_8))
+            val writer = PrintWriter(output, true)
 
             val hello = reader.readLine() ?: return
             val parts = hello.trim().split(" ")
@@ -72,7 +120,7 @@ class RemoteServer(
                 return
             }
             writer.println("OK " + Build.MODEL.replace(' ', '_'))
-            clients.add(s)
+            clients.add(conn)
             ReceiverState.update { it.copy(clients = clients.size, lastEvent = "연결됨: $who") }
 
             while (running) {
@@ -89,8 +137,8 @@ class RemoteServer(
         } catch (e: Exception) {
             Log.d(TAG, "client $who closed: ${e.message}")
         } finally {
-            clients.remove(s)
-            runCatching { s.close() }
+            clients.remove(conn)
+            runCatching { conn.close() }
             ReceiverState.update { it.copy(clients = clients.size, lastEvent = "연결 끊김: $who") }
         }
     }
@@ -125,6 +173,8 @@ class RemoteServer(
         clients.forEach { runCatching { it.close() } }
         clients.clear()
         runCatching { serverSocket?.close() }
+        runCatching { btServer?.close() }
+        btServer = null
         serverSocket = null
         ReceiverState.update { it.copy(serverRunning = false, clients = 0) }
     }

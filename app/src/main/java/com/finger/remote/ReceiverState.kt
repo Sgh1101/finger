@@ -9,6 +9,7 @@ object ReceiverState {
         val serviceOn: Boolean = false,
         val serverRunning: Boolean = false,
         val serverPort: Int = 0,
+        val btRunning: Boolean = false,
         val clients: Int = 0,
         val lastEvent: String = "",
     )

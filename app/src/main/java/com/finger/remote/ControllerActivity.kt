@@ -1,5 +1,11 @@
 package com.finger.remote
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -43,6 +49,8 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     private var lastHost = ""
     private var lastPort = Protocol.DEFAULT_PORT
     private var lastPin = ""
+    private var lastBt: BluetoothDevice? = null
+    private lateinit var listBt: LinearLayout
 
     private val autoNext = object : Runnable {
         override fun run() {
@@ -80,6 +88,8 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         editHost.setText(Prefs.lastHost(this))
         editPin.setText(Prefs.lastPin(this))
         btnConnect.setOnClickListener { connectFromForm() }
+        listBt = findViewById(R.id.listBt)
+        findViewById<MaterialButton>(R.id.btnBtList).setOnClickListener { showBonded() }
 
         findViewById<TouchPadView>(R.id.touchPad).callback = this
 
@@ -147,7 +157,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         if (pin.length != 4) { txtConnMsg.text = "PIN 4자리를 입력하세요"; return }
         val host = raw.substringBefore(':')
         val port = raw.substringAfter(':', "").toIntOrNull() ?: Protocol.DEFAULT_PORT
-        lastHost = host; lastPort = port; lastPin = pin
+        lastHost = host; lastPort = port; lastPin = pin; lastBt = null
         Prefs.saveLast(this, raw, pin)
         txtConnMsg.text = ""
         btnConnect.isEnabled = false
@@ -177,12 +187,59 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         txtConnMsg.text = reason
         discovery.start()
         // 조작 중 예기치 않게 끊겼으면 한 번 자동 재연결
-        if (wasControlling && !userDisconnected && lastHost.isNotEmpty()) {
+        if (wasControlling && !userDisconnected && (lastHost.isNotEmpty() || lastBt != null)) {
             txtConnMsg.text = "$reason – 재연결 시도 중…"
             main.postDelayed({
-                if (!client.connected && !userDisconnected) client.connect(lastHost, lastPort, lastPin)
+                if (!client.connected && !userDisconnected) {
+                    val bt = lastBt
+                    if (bt != null) client.connectBluetooth(bt, lastPin)
+                    else client.connect(lastHost, lastPort, lastPin)
+                }
             }, 1500)
         }
+    }
+
+    // ---------- 블루투스 ----------
+    private fun btPermOk() = Build.VERSION.SDK_INT < 31 ||
+        checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
+    override fun onRequestPermissionsResult(rc: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(rc, perms, res)
+        if (rc == REQ_BT && btPermOk()) showBonded()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun showBonded() {
+        if (!btPermOk()) {
+            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_BT)
+            return
+        }
+        listBt.removeAllViews()
+        val adapter = (getSystemService(BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        if (adapter == null) { txtConnMsg.text = "이 기기는 블루투스를 지원하지 않습니다"; return }
+        if (!adapter.isEnabled) { txtConnMsg.text = "폰의 블루투스를 켜주세요"; return }
+        val devices = adapter.bondedDevices.orEmpty()
+        if (devices.isEmpty()) {
+            txtConnMsg.text = "페어링된 기기가 없습니다. 설정 › 블루투스에서 패드와 먼저 페어링하세요"
+            return
+        }
+        txtConnMsg.text = ""
+        devices.forEach { d ->
+            listBt.addView(MaterialButton(this).apply {
+                text = "🔵 ${d.name ?: d.address}"
+                isAllCaps = false
+                setOnClickListener { connectBt(d) }
+            })
+        }
+    }
+
+    private fun connectBt(d: BluetoothDevice) {
+        val pin = editPin.text.toString().trim()
+        if (pin.length != 4) { txtConnMsg.text = "PIN 4자리를 먼저 입력하세요"; editPin.requestFocus(); return }
+        lastBt = d; lastPin = pin; lastHost = ""
+        txtConnMsg.text = "블루투스 연결 중…"
+        userDisconnected = false
+        client.connectBluetooth(d, pin)
     }
 
     private fun renderPads(pads: List<PadDiscovery.Pad>) {
@@ -233,6 +290,8 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         super.onPause()
         discovery.stop()
     }
+
+    companion object { private const val REQ_BT = 7 }
 
     override fun onDestroy() {
         userDisconnected = true

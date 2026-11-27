@@ -45,6 +45,22 @@
             <TextView android:id="@+id/txtConnMsg" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:layout_marginTop="10dp"
                 android:textColor="@color/bad" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="24dp" android:background="@drawable/card_bg"
+                android:orientation="vertical" android:padding="16dp">
+                <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="🔵 블루투스로 연결 (Wi-Fi가 안 될 때)" />
+                <TextView style="@style/Sub" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                    android:text="① 폰·패드 블루투스 켜기 → ② 설정 › 연결 › 블루투스에서 두 기기 페어링 → ③ 패드 앱에서 블루투스 권한 허용 → ④ 위에 PIN 입력 후 아래에서 패드 선택" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnBtList"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:text="페어링된 기기 보기"
+                    app:backgroundTint="@color/accent2" />
+                <LinearLayout android:id="@+id/listBt" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
