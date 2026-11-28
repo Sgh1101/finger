@@ -31,8 +31,15 @@ IS_MAC = platform.system() == "Darwin"
 events = queue.Queue()  # GUI에 보낼 상태 메시지
 
 
+LAST = {"msg": ""}
+
+
 def log(msg):
-    print(msg, flush=True)
+    try:
+        print(msg, flush=True)
+    except Exception:
+        pass  # pythonw(창 없는 실행)에는 콘솔이 없음
+    LAST["msg"] = msg
     events.put(msg)
 
 
@@ -102,15 +109,7 @@ def screen_size():
             return scr.width_in_pixels, scr.height_in_pixels
         except Exception:
             pass
-    try:
-        import tkinter
-        r = tkinter.Tk()
-        r.withdraw()
-        w, h = r.winfo_screenwidth(), r.winfo_screenheight()
-        r.destroy()
-        return w, h
-    except Exception:
-        return 1920, 1080
+    return 1920, 1080
 
 
 # ---------------------------------------------------------------- 입력 장치
@@ -380,6 +379,7 @@ class Server:
         self.port = port
         self.clients = 0
         self.zc = None
+        self.fails = {}       # ip -> (연속 실패 횟수, 차단 해제 시각)
 
     def start(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -415,14 +415,25 @@ class Server:
         conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         conn.settimeout(90)
         f = conn.makefile("rwb", buffering=0)
+        authed = False
         try:
+            # PIN을 계속 틀리면 점점 오래 차단 (5번째부터 30초, 60초, 120초 …)
+            count, until = self.fails.get(who, (0, 0))
+            if time.time() < until:
+                f.write(b"DENY\n")
+                return
             hello = f.readline().decode("utf-8", "replace").split()
             if len(hello) < 2 or hello[0] != "HELLO" or hello[1] != config["pin"]:
+                count += 1
+                block = 30 * (2 ** (count - 5)) if count >= 5 else 0
+                self.fails[who] = (count, time.time() + block)
                 f.write(b"DENY\n")
-                log(f"PIN 불일치로 거부: {who}")
+                log(f"PIN 불일치로 거부: {who}" + (f" ({block}초 차단)" if block else ""))
                 return
+            self.fails.pop(who, None)
             f.write(("OK PC_" + socket.gethostname().replace(" ", "_") + " V8\n").encode())  # V = 기능 버전
             self.clients += 1
+            authed = True
             log(f"🟢 폰 연결됨: {who}")
             for raw in f:
                 line = raw.decode("utf-8", "replace").strip()
@@ -438,53 +449,122 @@ class Server:
         except Exception:
             pass
         finally:
-            self.clients = max(0, self.clients - 1)
-            log(f"연결 끊김: {who}")
+            if authed:  # PIN이 맞았던 연결만 '연결된 폰 수'에서 뺌
+                self.clients = max(0, self.clients - 1)
+                log(f"연결 끊김: {who}")
             try:
                 conn.close()
             except Exception:
                 pass
 
 
-# ---------------------------------------------------------------- 화면
-def run_gui(server):
-    import tkinter as tk
-    root = tk.Tk()
-    root.title("핑거 리모컨 – PC")
-    root.configure(bg="#121212")
-    root.geometry("380x420")
-    fg, sub, accent = "#FFFFFF", "#AAAAAA", "#FF3D6E"
+# ---------------------------------------------------------------- 화면 (브라우저)
+UI_PORT = 47124
 
-    tk.Label(root, text="🖥 핑거 리모컨 PC", font=("Malgun Gothic", 16, "bold"), fg=fg, bg="#121212").pack(pady=(18, 4))
-    tk.Label(root, text="폰 앱 → 리모컨 → 이 PC 선택 → PIN 입력", fg=sub, bg="#121212").pack()
-    tk.Label(root, text="PIN", fg=sub, bg="#121212").pack(pady=(18, 0))
-    pin_var = tk.StringVar(value=config["pin"])
-    tk.Label(root, textvariable=pin_var, font=("Consolas", 40, "bold"), fg=accent, bg="#121212").pack()
-    addr = "  /  ".join(f"{ip}:{server.port}" for ip in local_ips()) or "네트워크 없음"
-    tk.Label(root, text="주소: " + addr, fg=fg, bg="#121212", wraplength=340).pack(pady=6)
-    status = tk.StringVar(value="🟡 폰 연결 대기 중")
-    tk.Label(root, textvariable=status, fg=fg, bg="#121212", wraplength=340).pack(pady=10)
+PAGE = """<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>핑거 리모컨 PC</title>
+<style>
+:root{--bg:#f4f4f8;--card:#fff;--text:#15151c;--sub:#6c6c78;--line:#e1e1ea;--accent:#ff3d6e;--ok:#159a5b}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0d12;--card:#17171e;--text:#f3f3f8;--sub:#9a9aa8;--line:#2a2a35;--ok:#3ddc84}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+main{max-width:460px;margin:48px auto;padding:0 20px}
+.logo{width:64px;height:64px;border-radius:16px;background:var(--accent);display:grid;place-items:center;font-size:32px}
+h1{font-size:28px;margin:16px 0 4px}.sub{color:var(--sub);margin:0 0 24px;line-height:1.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:14px}
+.label{color:var(--sub);font-size:13px;font-weight:700}
+.pin{font-size:56px;font-weight:800;letter-spacing:.25em;color:var(--accent);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.addr{font-family:Consolas,monospace;font-size:15px;word-break:break-all}
+.status{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+.dot{width:12px;height:12px;border-radius:50%;background:#e5a50a}.dot.on{background:var(--ok)}
+.ev{color:var(--sub);font-size:13px;margin-top:6px}
+ol{margin:8px 0 0;padding-left:20px;line-height:1.9;color:var(--sub)}
+.row{display:flex;gap:10px}button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--text);
+border-radius:14px;padding:13px;font-size:15px;cursor:pointer;font-family:inherit}button:hover{border-color:var(--accent)}
+</style></head><body><main>
+<div class="logo">👆</div><h1>핑거 리모컨 PC</h1>
+<p class="sub">폰의 핑거 리모컨 앱으로 이 컴퓨터를 마우스처럼 조작합니다.<br>이 창은 닫아도 됩니다. 프로그램은 계속 실행돼요.</p>
+<div class="card"><div class="label">PIN</div><div class="pin" id="pin">----</div>
+<div class="label" style="margin-top:12px">이 컴퓨터 주소</div><div class="addr" id="addr"></div></div>
+<div class="card"><div class="status"><span class="dot" id="dot"></span><span id="st">확인 중…</span></div><div class="ev" id="ev"></div></div>
+<div class="card"><div class="label">폰에서 연결하는 법</div>
+<ol><li>폰: 핑거 리모컨 → <b>리모컨으로 쓰기</b></li><li>목록에서 <b>PC</b> 선택 (안 보이면 위 주소 입력)</li><li>위의 <b>PIN</b> 입력 → 연결</li></ol></div>
+<div class="row"><button onclick="act('newpin')">PIN 새로 만들기</button><button onclick="if(confirm('핑거 리모컨 PC를 끌까요?'))act('quit')">프로그램 끄기</button></div>
+</main><script>
+async function load(){try{const r=await fetch('/status');const j=await r.json();
+pin.textContent=j.pin;addr.textContent=j.addrs.join('  /  ')||'네트워크 없음';
+dot.className='dot'+(j.clients?' on':'');st.textContent=j.clients?'폰 연결됨':'폰 연결 대기 중';ev.textContent=j.event}
+catch(e){st.textContent='프로그램이 꺼져 있습니다';dot.className='dot'}}
+async function act(a){await fetch('/'+a,{method:'POST'});if(a==='quit'){document.body.innerHTML='<main><h1>종료했습니다</h1><p class=sub>다시 켜려면 바탕화면의 핑거 리모컨 PC 아이콘을 누르세요.</p></main>'}else load()}
+load();setInterval(load,1000);
+</script></body></html>"""
 
-    def regen():
-        pin_var.set(new_pin())
-    tk.Button(root, text="PIN 새로 만들기", command=regen).pack(pady=4)
-    tk.Label(root, text="창을 닫으면 종료됩니다 (최소화해 두세요)", fg=sub, bg="#121212").pack(side="bottom", pady=10)
 
-    def poll():
-        try:
-            while True:
-                msg = events.get_nowait()
-                status.set(("🟢 연결됨 " if server.clients else "🟡 대기 중 ") + "– " + msg)
-        except queue.Empty:
+def start_ui(server):
+    """127.0.0.1(이 컴퓨터 안에서만) 상태 페이지. 다른 기기에서는 접근 불가"""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
             pass
-        root.after(300, poll)
-    poll()
-    root.mainloop()
 
+        def _send(self, code, body, ctype):
+            b = body.encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+        def do_GET(self):
+            if self.path == "/status":
+                self._send(200, json.dumps({
+                    "pin": config["pin"], "port": server.port, "clients": server.clients,
+                    "addrs": [f"{ip}:{server.port}" for ip in local_ips()], "event": LAST["msg"],
+                }), "application/json")
+            else:
+                self._send(200, PAGE, "text/html; charset=utf-8")
+
+        def do_POST(self):
+            # 다른 웹사이트가 몰래 요청하지 못하게: 이 페이지에서 온 요청만 허용
+            origin = self.headers.get("Origin", "")
+            if origin and origin != f"http://127.0.0.1:{UI_PORT}":
+                return self._send(403, "forbidden", "text/plain")
+            if self.path == "/newpin":
+                new_pin()
+                log("PIN을 새로 만들었습니다")
+                self._send(200, "ok", "text/plain")
+            elif self.path == "/quit":
+                self._send(200, "bye", "text/plain")
+                threading.Timer(0.3, lambda: os._exit(0)).start()
+            else:
+                self._send(404, "no", "text/plain")
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", UI_PORT), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+
+
+def open_ui():
+    import webbrowser
+    try:
+        webbrowser.open(f"http://127.0.0.1:{UI_PORT}/")
+    except Exception:
+        pass
+
+
+def already_running():
+    """이미 실행 중이면 새로 띄우지 않고 상태 창만 다시 엶"""
+    try:
+        socket.create_connection(("127.0.0.1", UI_PORT), timeout=0.5).close()
+        return True
+    except OSError:
+        return False
 
 def main():
     dry = "--dry-run" in sys.argv
     nogui = "--nogui" in sys.argv or dry
+    if not nogui and already_running():
+        open_ui()
+        return
     enable_dpi_awareness()
     size = screen_size()
     inp = DryRunInput() if dry else RealInput()
@@ -503,11 +583,11 @@ def main():
     server = Server(Executor(inp, size), port)
     server.start()
     log(f"PIN {config['pin']}  주소 {', '.join(local_ips())}:{port}  화면 {size[0]}x{size[1]}")
-    if nogui:
-        while True:
-            time.sleep(3600)
-    else:
-        run_gui(server)
+    if not nogui:
+        start_ui(server)
+        open_ui()
+    while True:
+        time.sleep(3600)
 
 
 if __name__ == "__main__":

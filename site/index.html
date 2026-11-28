@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>핑거 리모컨 다운로드</title>
+<meta name="description" content="폰과 시계로 패드·컴퓨터를 조작하는 핑거 리모컨 – 앱과 윈도우 프로그램 다운로드">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff3d6e'/%3E%3Cpath d='M32 12l15 19h-9v12H26V31h-9z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f4f8;--card:#fff;--text:#15151c;--sub:#6c6c78;--line:#e1e1ea;--accent:#ff3d6e;--accent-soft:#ff3d6e1f;--ok:#159a5b}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0d12;--card:#17171e;--text:#f3f3f8;--sub:#9a9aa8;--line:#2a2a35;--accent-soft:#ff3d6e2b;--ok:#3ddc84}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;line-height:1.55}
+main{max-width:620px;margin:0 auto;padding:40px 16px 56px}
+.logo{width:68px;height:68px;border-radius:18px;background:var(--accent);display:grid;place-items:center}
+h1{font-size:clamp(30px,7vw,40px);line-height:1.15;margin:18px 0 8px;letter-spacing:-.02em}
+.lead{color:var(--sub);font-size:16px;margin:0 0 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:14px}
+.card.first{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.head{display:flex;gap:14px;align-items:center}
+.ic{flex:none;width:52px;height:52px;border-radius:15px;background:var(--accent-soft);display:grid;place-items:center;font-size:26px}
+.t{font-size:18px;font-weight:800;margin:0}
+.d{color:var(--sub);font-size:14px;margin:2px 0 0}
+.badge{display:none;font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px}
+.card.first .badge{display:block}
+.btn{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:16px;padding:15px;border-radius:15px;
+background:var(--accent);color:#fff;text-decoration:none;font-weight:800;font-size:16px}
+.btn:active{transform:scale(.99)}
+.meta{color:var(--sub);font-size:12px;text-align:center;margin-top:8px}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:" ▾";color:var(--sub)}
+details[open] summary::after{content:" ▴"}
+ol{margin:8px 0 0;padding-left:20px;color:var(--sub);font-size:14px}
+ol li{margin:4px 0} b{color:var(--text)}
+.tip{background:var(--accent-soft);border-radius:18px;padding:16px 18px;font-size:14px;margin:22px 0 14px}
+.tip strong{display:block;margin-bottom:4px}
+h2{font-size:15px;color:var(--sub);margin:30px 0 10px}
+.faq p{margin:4px 0 12px;color:var(--sub);font-size:14px}
+.faq b{display:block;color:var(--text);font-size:14px}
+footer{color:var(--sub);font-size:12px;text-align:center;margin-top:36px}
+#list{display:flex;flex-direction:column}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 64 64"><path d="M32 8l18 23H39v14H25V31H14z" fill="#fff"/><rect x="20" y="50" width="24" height="6" rx="3" fill="#fff" opacity=".7"/></svg></div>
+  <h1>핑거 리모컨</h1>
+  <p class="lead">폰과 시계로 패드의 릴스·쇼츠·틱톡·웹툰을 넘기고,<br>컴퓨터를 무선 마우스처럼 조작하세요.</p>
+
+  <div id="list">
+    <section class="card" id="android" data-os="android">
+      <div class="badge">📍 지금 쓰는 기기에 맞는 파일</div>
+      <div class="head"><div class="ic">📱</div><div><p class="t">폰 · 패드 앱</p><p class="d">안드로이드 7.0 이상 · 리모컨과 화면 둘 다 이 앱 하나로</p></div></div>
+      <a class="btn" href="/downloads/FingerRemote.apk" download>⬇ 앱 다운로드 (APK)</a>
+      <div class="meta">6.0MB · 폰과 패드 모두에 설치</div>
+      <details><summary>설치 방법</summary><ol>
+        <li>다운로드한 <b>FingerRemote.apk</b>를 눌러 엽니다</li>
+        <li>"출처를 알 수 없는 앱" 안내가 뜨면 <b>설정 → 이 출처 허용</b></li>
+        <li><b>설치</b>를 누르면 끝</li>
+        <li>패드: 앱 → 화면으로 쓰기 → <b>접근성 권한 켜기</b> (회색으로 막히면 앱 정보 → ⋮ → 제한된 설정 허용)</li>
+      </ol></details>
+    </section>
+
+    <section class="card" id="windows" data-os="windows">
+      <div class="badge">📍 지금 쓰는 기기에 맞는 파일</div>
+      <div class="head"><div class="ic">🖥</div><div><p class="t">윈도우 프로그램</p><p class="d">폰을 Wi-Fi 무선 마우스로 · 설치 파일 하나로 끝</p></div></div>
+      <a class="btn" href="/downloads/FingerRemotePC-Setup.exe" download>⬇ 윈도우용 설치 파일</a>
+      <div class="meta">9.6MB · 윈도우 10 / 11 (64비트) · 다른 프로그램 설치 필요 없음</div>
+      <details><summary>설치 방법</summary><ol>
+        <li><b>FingerRemotePC-Setup.exe</b> 실행</li>
+        <li>"Windows의 PC 보호" 파란 창이 뜨면 <b>추가 정보 → 실행</b> (개인이 만든 프로그램이라 뜨는 안내)</li>
+        <li>"이 앱이 변경하도록 허용?" → <b>예</b> (방화벽 허용을 자동으로 해 주기 위해 필요)</li>
+        <li><b>설치 → 지금 실행</b> → 브라우저에 PIN이 뜹니다</li>
+        <li>폰 앱: 리모컨으로 쓰기 → 목록에서 PC 선택 → PIN 입력</li>
+      </ol></details>
+    </section>
+
+    <section class="card" id="watch" data-os="watch">
+      <div class="badge">📍 지금 쓰는 기기에 맞는 파일</div>
+      <div class="head"><div class="ic">⌚</div><div><p class="t">시계 앱</p><p class="d">갤럭시 워치4 이상 (Wear OS) · 베젤·손동작으로 넘기기</p></div></div>
+      <a class="btn" href="/downloads/FingerRemote-watch.apk" download>⬇ 시계 앱 다운로드</a>
+      <div class="meta">6.5MB · 폰 앱과 함께 사용</div>
+      <details><summary>설치 방법</summary><ol>
+        <li>시계: 설정 → 개발자 옵션 → <b>ADB 디버깅 · 무선 디버깅</b> 켜기</li>
+        <li>폰의 시계 설치 앱(예: Bugjaeger)이나 PC의 ADB로 <b>FingerRemote-watch.apk</b> 설치</li>
+        <li>폰 앱에서 패드에 먼저 연결하면 시계로 바로 조작</li>
+      </ol></details>
+    </section>
+  </div>
+
+  <div class="tip"><strong>💡 컴퓨터에 아무것도 안 깔고 쓰기</strong>
+  폰 앱 → 리모컨으로 쓰기 → <b>블루투스 마우스</b> → 주변 컴퓨터 찾기. 블루투스가 있는 컴퓨터라면 설치 없이 바로 마우스로 쓸 수 있어요.</div>
+
+  <h2>자주 묻는 것</h2>
+  <div class="faq">
+    <b>폰에서 PC가 안 보여요</b><p>폰과 컴퓨터가 같은 공유기에 연결돼 있어야 해요. 그래도 안 되면 PC 창에 뜬 주소를 폰에 직접 입력하세요.</p>
+    <b>바이러스 경고가 떠요</b><p>코드 서명(유료 인증서)을 하지 않은 개인 프로그램이라, 윈도우가 처음 보는 프로그램으로 판단해 경고합니다. 설치 파일은 이 사이트에서 받은 것만 실행하세요.</p>
+    <b>지우고 싶어요</b><p>윈도우: 설정 → 앱 → "핑거 리모컨 PC" 제거. 폰: 앱 아이콘 길게 눌러 제거.</p>
+  </div>
+  <footer>핑거 리모컨 · 앱 v1.11 · PC v1.1</footer>
+</main>
+<script>
+// 지금 기기에 맞는 파일을 맨 위로
+(function(){
+  var ua = navigator.userAgent.toLowerCase(), id = null;
+  if (ua.indexOf("wear os") > -1) id = "watch";
+  else if (ua.indexOf("android") > -1) id = "android";
+  else if (ua.indexOf("windows") > -1) id = "windows";
+  if (!id) return;
+  var el = document.getElementById(id), list = document.getElementById("list");
+  el.classList.add("first"); list.insertBefore(el, list.firstChild);
+})();
+</script>
+</body>
+</html>

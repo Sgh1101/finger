@@ -8,3 +8,6 @@ captures/
 .kotlin/
 *.apk
 *.zip
+
+# 다운로드 사이트에 올릴 파일은 예외
+!site/downloads/*.apk
