@@ -13,7 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 
-class ReceiverActivity : AppCompatActivity() {
+class ReceiverActivity : ThemedActivity() {
 
     private lateinit var txtService: TextView
     private lateinit var txtPin: TextView

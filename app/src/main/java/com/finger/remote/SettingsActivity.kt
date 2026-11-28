@@ -18,7 +18,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlin.math.roundToInt
 
 /** Settings.items 정의를 그대로 화면으로 그려주는 설정 화면 */
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : ThemedActivity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun color(id: Int) = ContextCompat.getColor(this, id)
@@ -49,7 +49,7 @@ class SettingsActivity : AppCompatActivity() {
                 is Settings.Section -> {
                     col.addView(TextView(this).apply {
                         text = item.title; textSize = 16f; setTypeface(null, Typeface.BOLD)
-                        setTextColor(color(R.color.accent)); setPadding(0, dp(22), 0, dp(6))
+                        setTextColor(ThemeUtil.primary(this@SettingsActivity)); setPadding(0, dp(22), 0, dp(6))
                     })
                     card = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
@@ -87,7 +87,7 @@ class SettingsActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val title = TextView(this).apply { text = s.title; textSize = 15f; setTextColor(color(R.color.text)) }
         val value = TextView(this).apply {
-            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(color(R.color.accent2)); gravity = Gravity.END
+            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(ThemeUtil.secondary(this@SettingsActivity)); gravity = Gravity.END
         }
         row.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(value)
@@ -154,6 +154,9 @@ class SettingsActivity : AppCompatActivity() {
         group.setOnCheckedChangeListener { g, id ->
             val v = g.findViewById<RadioButton>(id)?.tag as? String ?: return@setOnCheckedChangeListener
             Settings.setS(this, c.key, v)
+            // 테마는 바로 적용
+            if (c.key == "ui_mode") ThemeUtil.applyNightMode(this)
+            if (c.key == "ui_accent") recreate()
         }
         box.addView(group)
         return box

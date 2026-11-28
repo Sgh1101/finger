@@ -1,0 +1,15 @@
+<resources>
+    <!-- 다크 모드 -->
+    <color name="bg">#0D0D12</color>
+    <color name="surface">#17171E</color>
+    <color name="pad">#1E1E27</color>
+    <color name="stroke">#2A2A35</color>
+    <color name="text">#F3F3F8</color>
+    <color name="sub">#9A9AA8</color>
+    <color name="btn2">#262630</color>
+    <color name="ok">#3DDC84</color>
+    <color name="bad">#FF6369</color>
+    <color name="mono">#EDEDF2</color>
+    <color name="mono2">#9A9AA8</color>
+    <color name="mono_on">#15151C</color>
+</resources>

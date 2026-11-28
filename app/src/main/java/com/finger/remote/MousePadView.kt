@@ -69,7 +69,7 @@ class MousePadView @JvmOverloads constructor(
     private var accY = 0f
     private var lastSend = 0L
 
-    private val fingerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#554D8BFF") }
+    private val fingerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ThemeUtil.primary(context); alpha = 70 }
     private var fx = -1f
     private var fy = -1f
 

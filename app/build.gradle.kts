@@ -11,8 +11,8 @@ android {
         applicationId = "com.finger.remote"
         minSdk = 24          // dispatchGesture()는 API 24(Android 7.0)부터 지원
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.9"
     }
 
     buildTypes {
@@ -29,6 +29,9 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true // Robolectric 화면 캡처 테스트용
+    }
 }
 
 dependencies {
@@ -37,4 +40,6 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
 }

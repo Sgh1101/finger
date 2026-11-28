@@ -29,6 +29,11 @@ object Settings {
     private val dp = { v: Float -> "${v.toInt()}dp" }
 
     val items: List<Item> = listOf(
+        Section("🎨 화면 테마"),
+        Choice("ui_mode", "모드", listOf("system" to "시스템 설정 따름", "light" to "☀ 라이트", "dark" to "🌙 다크"), "system"),
+        Choice("ui_accent", "포인트 색상", listOf("pink" to "🌸 핑크", "blue" to "💙 블루", "green" to "💚 그린",
+            "purple" to "💜 퍼플", "orange" to "🧡 오렌지", "mono" to "🖤 모노"), "pink"),
+
         Section("🖱 마우스 – 커서 움직임"),
         Slider("m_speed", "커서 속도", 0.2f, 5f, 0.1f, 1.2f, fmt = x, desc = "손가락을 같은 거리만큼 움직였을 때 커서가 가는 거리"),
         Slider("m_accel", "가속 강도", 0f, 3f, 0.1f, 1f, fmt = { if (it == 0f) "끔" else x(it) },

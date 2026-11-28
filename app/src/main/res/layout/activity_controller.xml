@@ -15,7 +15,7 @@
                 <TextView style="@style/Title" android:layout_width="0dp" android:layout_weight="1"
                     android:layout_height="wrap_content" android:text="📱 패드에 연결" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnSettings2"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    style="@style/TextBtn"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="⚙ 설정" />
             </LinearLayout>
@@ -35,20 +35,20 @@
             <EditText android:id="@+id/editHost" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:hint="예: 192.168.0.23:47123"
                 android:inputType="textUri" android:textColor="@color/text"
-                android:textColorHint="#666666" />
+                android:textColorHint="@color/sub" />
 
             <TextView style="@style/Sub" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:layout_marginTop="12dp"
                 android:text="PIN (패드 화면에 표시된 4자리)" />
             <EditText android:id="@+id/editPin" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:hint="0000" android:inputType="number"
-                android:maxLength="4" android:textColor="@color/text" android:textColorHint="#666666"
+                android:maxLength="4" android:textColor="@color/text" android:textColorHint="@color/sub"
                 android:textSize="24sp" />
 
             <com.google.android.material.button.MaterialButton android:id="@+id/btnConnect"
                 style="@style/BigButton" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginTop="20dp"
-                android:text="연결" app:backgroundTint="@color/accent" />
+                android:text="연결" />
             <TextView android:id="@+id/txtConnMsg" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:layout_marginTop="10dp"
                 android:textColor="@color/bad" />
@@ -64,17 +64,16 @@
                     android:text="폰이 블루투스 마우스·키보드가 됩니다. 컴퓨터엔 아무것도 설치 안 해도 됩니다.\n\n처음 한 번: ① 아래 '새 컴퓨터 연결' ② 컴퓨터에서 설정 › 블루투스 › 장치 추가 › 이 폰 선택\n다음부터: '페어링된 컴퓨터'에서 선택 (또는 컴퓨터가 자동 연결)" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnHidPair"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp" android:text="새 컴퓨터 연결 (폰 검색 허용)"
-                    app:backgroundTint="@color/accent" />
+                    android:layout_marginTop="10dp" android:text="새 컴퓨터 연결 (폰 검색 허용)" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnHidList"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/OutlineBtn"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:text="페어링된 컴퓨터 보기" />
                 <LinearLayout android:id="@+id/listHid" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:orientation="vertical" />
                 <TextView android:id="@+id/txtHidStatus" android:layout_width="wrap_content"
                     android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                    android:textColor="@color/accent2" />
+                    android:textColor="?attr/colorSecondary" />
                 <TextView style="@style/Sub" android:layout_width="wrap_content"
                     android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="12sp"
                     android:text="⚠ 이 폰을 전에 컴퓨터와 '폰'으로 페어링한 적 있으면, 컴퓨터에서 그 장치를 제거하고 다시 추가해야 마우스로 인식됩니다." />
@@ -90,8 +89,7 @@
                     android:text="① 폰·패드 블루투스 켜기 → ② 설정 › 연결 › 블루투스에서 두 기기 페어링 → ③ 패드 앱에서 블루투스 권한 허용 → ④ 위에 PIN 입력 후 아래에서 패드 선택" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnBtList"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp" android:text="페어링된 기기 보기"
-                    app:backgroundTint="@color/accent2" />
+                    android:layout_marginTop="10dp" android:text="페어링된 기기 보기" />
                 <LinearLayout android:id="@+id/listBt" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:orientation="vertical" />
             </LinearLayout>
@@ -109,11 +107,11 @@
                 android:layout_height="wrap_content" android:layout_weight="1"
                 android:textColor="@color/ok" android:textSize="15sp" android:textStyle="bold" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btnSettings"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                style="@style/TextBtn"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="⚙ 설정" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btnDisconnect"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                style="@style/TextBtn"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="연결 해제" />
         </LinearLayout>
@@ -123,15 +121,15 @@
             app:checkedButton="@+id/btnModeTouch" app:selectionRequired="true"
             app:singleSelection="true">
             <com.google.android.material.button.MaterialButton android:id="@+id/btnModeTouch"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/ToggleBtn"
                 android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:text="👆 터치" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btnModeMouse"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/ToggleBtn"
                 android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:text="🖱 마우스" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btnModeButtons"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/ToggleBtn"
                 android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:text="🔘 버튼" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -141,11 +139,11 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" app:selectionRequired="true" app:singleSelection="true">
             <com.google.android.material.button.MaterialButton android:id="@+id/btnProfileVideo"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/ToggleBtn"
                 android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:text="🎬 영상 (릴스·쇼츠)" android:textSize="12sp" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btnProfileToon"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/ToggleBtn"
                 android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:text="📖 웹툰 (한 화면씩)" android:textSize="12sp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -180,22 +178,22 @@
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnClick"
                     style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_marginEnd="4dp" android:layout_weight="1" android:minHeight="60dp"
-                    android:text="클릭" app:backgroundTint="@color/accent" />
+                    android:text="클릭" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnRClick"
-                    style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content"
+                    style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_marginStart="4dp" android:layout_marginEnd="4dp" android:layout_weight="1"
-                    android:minHeight="60dp" android:text="우클릭" app:backgroundTint="#3A3A3A" />
+                    android:minHeight="60dp" android:text="우클릭" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnDClick"
-                    style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content"
+                    style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_marginStart="4dp" android:layout_marginEnd="4dp" android:layout_weight="1"
-                    android:minHeight="60dp" android:text="더블" app:backgroundTint="#3A3A3A" />
+                    android:minHeight="60dp" android:text="더블" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnCenter"
-                    style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content"
+                    style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_marginStart="4dp" android:layout_weight="1" android:minHeight="60dp"
-                    android:text="⊕" app:backgroundTint="#3A3A3A" />
+                    android:text="⊕" />
             </LinearLayout>
             <com.google.android.material.button.MaterialButton android:id="@+id/btnKeyboard"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/OutlineBtn"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="⌨ 컴퓨터에 글자 입력" android:visibility="gone" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -216,24 +214,21 @@
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnNext"
                     style="@style/BigButton" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:minHeight="150dp"
-                    android:text="⬆  다음 영상" android:textSize="24sp"
-                    app:backgroundTint="@color/accent" />
+                    android:text="⬆  다음 영상" android:textSize="24sp" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnPrev"
-                    style="@style/BigButton" android:layout_width="match_parent"
+                    style="@style/BigButton.Secondary" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:layout_marginTop="8dp"
-                    android:text="⬇  이전 영상" app:backgroundTint="#3A3A3A" />
+                    android:text="⬇  이전 영상" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="8dp" android:orientation="horizontal">
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnLike"
-                        style="@style/BigButton" android:layout_width="0dp"
+                        style="@style/BigButton.Secondary" android:layout_width="0dp"
                         android:layout_height="wrap_content" android:layout_marginEnd="4dp"
-                        android:layout_weight="1" android:text="❤ 좋아요"
-                        app:backgroundTint="#3A3A3A" />
+                        android:layout_weight="1" android:text="❤ 좋아요" />
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnPause"
-                        style="@style/BigButton" android:layout_width="0dp"
+                        style="@style/BigButton.Secondary" android:layout_width="0dp"
                         android:layout_height="wrap_content" android:layout_marginStart="4dp"
-                        android:layout_weight="1" android:text="⏯ 정지/재생"
-                        app:backgroundTint="#3A3A3A" />
+                        android:layout_weight="1" android:text="⏯ 정지/재생" />
                 </LinearLayout>
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -271,19 +266,19 @@
                     <TextView style="@style/Title" android:textSize="15sp" android:layout_width="wrap_content"
                         android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="패드 시스템" />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnVolDown" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔉 볼륨−" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnMute" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔇 음소거" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnVolUp" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔊 볼륨+" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnVolDown" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔉 볼륨−" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnMute" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔇 음소거" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnVolUp" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔊 볼륨+" />
                     </LinearLayout>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnHome2" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🏠 홈" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnRecents" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="▣ 최근 앱" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnNotif" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔔 알림" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnHome2" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🏠 홈" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnRecents" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="▣ 최근 앱" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnNotif" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔔 알림" />
                     </LinearLayout>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnQs" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="⚙ 빠른설정" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnLock" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="🔒 잠금" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnShot" style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" app:backgroundTint="#3A3A3A" android:layout_weight="1" android:layout_margin="3dp" android:text="📸 캡처" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnQs" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="⚙ 빠른설정" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnLock" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔒 잠금" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnShot" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="📸 캡처" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -293,19 +288,19 @@
             android:layout_marginTop="8dp" android:gravity="center_vertical"
             android:orientation="horizontal">
             <com.google.android.material.button.MaterialButton android:id="@+id/btnBack"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/OutlineBtn"
                 android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:text="◀" android:textSize="18sp" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btnHome"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/OutlineBtn"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp"
                 android:layout_weight="1" android:text="🏠" android:textSize="18sp" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btnVolDownBar"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/OutlineBtn"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp"
                 android:layout_weight="1" android:text="🔉" android:textSize="18sp" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btnVolUpBar"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/OutlineBtn"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp"
                 android:layout_weight="1" android:text="🔊" android:textSize="18sp" />
         </LinearLayout>

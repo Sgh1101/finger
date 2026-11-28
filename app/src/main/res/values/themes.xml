@@ -1,17 +1,105 @@
 <resources>
+    <!-- 기본 테마: 라이트/다크는 values-night 색으로 자동 전환 -->
     <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/accent</item>
-        <item name="colorSecondary">@color/accent2</item>
+        <item name="colorPrimary">@color/pink</item>
+        <item name="colorPrimaryVariant">@color/pink</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">@color/pink2</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorAccent">@color/pink</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/sub</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <!-- 스타일을 따로 지정하지 않은 버튼도 같은 모양으로 -->
+        <item name="materialButtonStyle">@style/PrimaryBtn</item>
+        <item name="materialButtonOutlinedStyle">@style/OutlineBtn</item>
+        <item name="colorControlNormal">@color/sub</item>
     </style>
 
-    <style name="BigButton" parent="Widget.MaterialComponents.Button">
-        <item name="android:textSize">18sp</item>
-        <item name="android:minHeight">72dp</item>
-        <item name="cornerRadius">18dp</item>
+    <!-- 포인트 색상 -->
+    <style name="AppTheme.Pink" />
+    <style name="AppTheme.Blue">
+        <item name="colorPrimary">@color/blue</item><item name="colorPrimaryVariant">@color/blue</item>
+        <item name="colorSecondary">@color/blue2</item><item name="colorAccent">@color/blue</item>
+    </style>
+    <style name="AppTheme.Green">
+        <item name="colorPrimary">@color/green</item><item name="colorPrimaryVariant">@color/green</item>
+        <item name="colorSecondary">@color/green2</item><item name="colorAccent">@color/green</item>
+    </style>
+    <style name="AppTheme.Purple">
+        <item name="colorPrimary">@color/purple</item><item name="colorPrimaryVariant">@color/purple</item>
+        <item name="colorSecondary">@color/purple2</item><item name="colorAccent">@color/purple</item>
+    </style>
+    <style name="AppTheme.Orange">
+        <item name="colorPrimary">@color/orange</item><item name="colorPrimaryVariant">@color/orange</item>
+        <item name="colorSecondary">@color/orange2</item><item name="colorAccent">@color/orange</item>
+    </style>
+    <style name="AppTheme.Mono">
+        <item name="colorPrimary">@color/mono</item><item name="colorPrimaryVariant">@color/mono</item>
+        <item name="colorOnPrimary">@color/mono_on</item>
+        <item name="colorSecondary">@color/mono2</item><item name="colorAccent">@color/mono</item>
+    </style>
+
+    <!-- 주요 버튼: 포인트 색 -->
+    <style name="BigButton" parent="Widget.MaterialComponents.Button.UnelevatedButton">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="cornerRadius">20dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+    </style>
+
+    <!-- 보조 버튼: 회색 바탕 -->
+    <style name="BigButton.Secondary">
+        <item name="android:textStyle">normal</item>
         <item name="android:textColor">@color/text</item>
+        <item name="backgroundTint">@color/btn2</item>
+    </style>
+
+    <!-- 일반 버튼 (기본값) -->
+    <style name="PrimaryBtn" parent="Widget.MaterialComponents.Button.UnelevatedButton">
+        <item name="cornerRadius">14dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+    </style>
+
+    <!-- 글자만 있는 버튼 (설정, 연결 해제) -->
+    <style name="TextBtn" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- 선택 버튼 (터치/마우스/버튼, 영상/웹툰): 선택된 것만 포인트 색 -->
+    <style name="ToggleBtn" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="cornerRadius">14dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/toggle_text</item>
+        <item name="backgroundTint">@color/toggle_bg</item>
+        <item name="strokeColor">@color/toggle_stroke</item>
+    </style>
+
+    <!-- 테두리 버튼 -->
+    <style name="OutlineBtn" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="strokeColor">@color/stroke</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
     </style>
 
     <style name="Title">
@@ -23,5 +111,6 @@
     <style name="Sub">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/sub</item>
+        <item name="android:lineSpacingExtra">2dp</item>
     </style>
 </resources>

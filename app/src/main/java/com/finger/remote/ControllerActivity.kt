@@ -23,7 +23,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.switchmaterial.SwitchMaterial
 
-class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadView.Callback, MousePadView.Callback {
+class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView.Callback, MousePadView.Callback {
 
     private val client get() = RemoteHub.client
     private lateinit var discovery: PadDiscovery

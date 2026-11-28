@@ -42,9 +42,9 @@ class TouchPadView @JvmOverloads constructor(
         strokeWidth = 14f
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
-        color = Color.parseColor("#FF3D6E")
+        color = ThemeUtil.primary(context)
     }
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#4D8BFF") }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ThemeUtil.secondary(context) }
     private var dotX = -1f
     private var dotY = -1f
     private var dotAlpha = 0
