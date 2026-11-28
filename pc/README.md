@@ -3,9 +3,10 @@
 폰의 핑거 리모컨 앱으로 **컴퓨터를 무선 마우스·터치패드처럼** 조작합니다.
 
 ## 설치
-- **윈도우**: GitHub → Actions → "Build PC (Windows exe)" → Artifacts 의 `FingerRemotePC.exe` 실행
+- **윈도우**: 폴더 압축을 풀고 **`start_windows.bat` 더블클릭**
+  - 파이썬이 없으면 자동 설치 → 끝나면 한 번 더 더블클릭
   - 처음 실행 시 **방화벽 허용** 창에서 "개인 네트워크" 허용 (안 하면 폰이 연결 못 함)
-  - "Windows의 PC 보호" 경고 → 추가 정보 → 실행 (서명 안 된 개인용 프로그램이라 뜸)
+  - (GitHub Actions가 동작하는 계정이면 Actions → "Build PC (Windows exe)" 에서 단일 exe도 받을 수 있음)
 - **맥/리눅스/윈도우(파이썬)**: `pip install -r requirements.txt` → `python finger_pc.py`
   - 맥: 시스템 설정 › 개인정보 보호 › **손쉬운 사용**에 터미널(또는 파이썬) 허용 필요
 
