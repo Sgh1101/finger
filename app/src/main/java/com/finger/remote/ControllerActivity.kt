@@ -92,7 +92,9 @@ class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView
         // 블루투스 마우스
         findViewById<MaterialButton>(R.id.btnHidPair).setOnClickListener { hidPair() }
         findViewById<MaterialButton>(R.id.btnHidList).setOnClickListener { hidList() }
-        RemoteHub.hidStatus = { msg -> runOnUiThread { findViewById<TextView>(R.id.txtHidStatus).text = msg } }
+        findViewById<MaterialButton>(R.id.btnHidScan).setOnClickListener { hidScan() }
+        RemoteHub.hidStatus = { msg -> runOnUiThread { findViewById<TextView>(R.id.txtHidStatus).text = msg; updateHidCheck() } }
+        updateHidCheck()
 
         findViewById<TouchPadView>(R.id.touchPad).callback = this
 
@@ -343,6 +345,7 @@ class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView
         super.onRequestPermissionsResult(rc, perms, res)
         if (rc == REQ_BT && btPermOk()) showBonded()
         if (rc == REQ_HID && grantResults(res)) hidList()
+        if (rc == REQ_HID_SCAN && grantResults(res)) hidScan()
     }
 
     @SuppressLint("MissingPermission")
@@ -378,18 +381,22 @@ class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView
     }
 
     // ---------- 블루투스 마우스 (컴퓨터) ----------
-    private fun hidPermsOk(): Boolean {
-        if (Build.VERSION.SDK_INT < 31) return true
-        val need = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
-            .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+    private fun hidPermsOk(scan: Boolean = false): Boolean {
+        val perms = when {
+            Build.VERSION.SDK_INT >= 31 -> listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE) +
+                if (scan) listOf(Manifest.permission.BLUETOOTH_SCAN) else emptyList()
+            scan -> listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)   // Android 11 이하 검색
+            else -> emptyList()
+        }
+        val need = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (need.isEmpty()) return true
-        requestPermissions(need.toTypedArray(), REQ_HID)
+        requestPermissions(need.toTypedArray(), if (scan) REQ_HID_SCAN else REQ_HID)
         return false
     }
 
-    private fun hidReady(): Boolean {
+    private fun hidReady(scan: Boolean = false): Boolean {
         if (!HidMouse.supported) { txtConnMsg.text = "블루투스 마우스는 안드로이드 9 이상에서만 됩니다"; return false }
-        if (!hidPermsOk()) return false
+        if (!hidPermsOk(scan)) return false
         val err = HidMouse.start()
         if (err != null) { txtConnMsg.text = err; return false }
         return true
@@ -416,7 +423,13 @@ class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView
         val devices = adapter.bondedDevices.orEmpty().sortedByDescending {
             it.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.COMPUTER
         }
-        if (devices.isEmpty()) { txtConnMsg.text = "페어링된 기기가 없습니다. '새 컴퓨터 연결'을 먼저 하세요"; return }
+        if (devices.isEmpty()) { txtConnMsg.text = "페어링된 기기가 없습니다. '주변 컴퓨터 찾기'를 먼저 하세요"; return }
+        if (devices.none { it.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.COMPUTER }) {
+            // 폰 목록에 컴퓨터가 없음 = 컴퓨터 화면에 폰이 보여도 페어링이 끝나지 않은 것
+            findViewById<TextView>(R.id.txtHidStatus).text =
+                "⚠ 이 폰의 페어링 목록에 컴퓨터가 없습니다. 페어링이 완료되지 않은 상태예요.\n" +
+                "컴퓨터에서 이 폰을 '장치 제거'한 뒤, 컴퓨터 블루투스 설정 화면을 열어 두고 '주변 컴퓨터 찾기'로 다시 페어링하세요."
+        }
         devices.forEach { d ->
             val pc = d.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.COMPUTER
             list.addView(MaterialButton(this).apply {
@@ -428,6 +441,127 @@ class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView
                 }
             })
         }
+    }
+
+    // ----- 주변 컴퓨터 찾기 → 폰에서 직접 페어링 → 연결 -----
+    private val found = linkedMapOf<String, android.bluetooth.BluetoothDevice>()
+    private var pairingAddr: String? = null
+    private var scanReceiverOn = false
+
+    private val scanReceiver = object : android.content.BroadcastReceiver() {
+        @SuppressLint("MissingPermission")
+        override fun onReceive(c: android.content.Context, i: android.content.Intent) {
+            val status = findViewById<TextView>(R.id.txtHidStatus)
+            when (i.action) {
+                android.bluetooth.BluetoothDevice.ACTION_FOUND -> {
+                    val d = deviceExtra(i) ?: return
+                    if (d.name.isNullOrBlank()) return   // 이름 없는 기기(대부분 비콘 등)는 제외
+                    found[d.address] = d
+                    renderFound()
+                }
+                android.bluetooth.BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
+                    findViewById<MaterialButton>(R.id.btnHidScan).text = "🔍 주변 컴퓨터 찾기 (폰에서 페어링)"
+                    if (found.isEmpty()) status.text =
+                        "주변에서 기기를 못 찾았습니다. 컴퓨터의 '설정 › 블루투스 및 장치' 화면을 연 채로 다시 찾아보세요 (그 화면이 열려 있어야 컴퓨터가 검색됩니다)."
+                }
+                android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
+                    val d = deviceExtra(i) ?: return
+                    if (d.address != pairingAddr) return
+                    when (i.getIntExtra(android.bluetooth.BluetoothDevice.EXTRA_BOND_STATE, -1)) {
+                        android.bluetooth.BluetoothDevice.BOND_BONDING ->
+                            status.text = "페어링 중… 폰과 컴퓨터에 뜨는 숫자가 같으면 양쪽 모두 '연결/확인'을 누르세요"
+                        android.bluetooth.BluetoothDevice.BOND_BONDED -> {
+                            status.text = "✅ 페어링 완료! ${d.name} 에 마우스로 연결 중…"
+                            pairingAddr = null
+                            RemoteHub.connectHid(d.address)
+                        }
+                        android.bluetooth.BluetoothDevice.BOND_NONE -> {
+                            status.text = "❌ 페어링이 취소/실패했습니다. 컴퓨터에서 이 폰을 '장치 제거'한 뒤 다시 시도하세요."
+                            pairingAddr = null
+                        }
+                    }
+                    updateHidCheck()
+                }
+            }
+        }
+    }
+
+    private fun deviceExtra(i: android.content.Intent): android.bluetooth.BluetoothDevice? =
+        if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE, android.bluetooth.BluetoothDevice::class.java)
+        else @Suppress("DEPRECATION") i.getParcelableExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE)
+
+    @SuppressLint("MissingPermission")
+    private fun hidScan() {
+        if (!hidReady(scan = true)) return
+        val adapter = (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter
+        if (!scanReceiverOn) {
+            val f = android.content.IntentFilter().apply {
+                addAction(android.bluetooth.BluetoothDevice.ACTION_FOUND)
+                addAction(android.bluetooth.BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
+                addAction(android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            }
+            registerReceiver(scanReceiver, f)
+            scanReceiverOn = true
+        }
+        found.clear(); renderFound()
+        runCatching { adapter.cancelDiscovery() }
+        val ok = runCatching { adapter.startDiscovery() }.getOrDefault(false)
+        val status = findViewById<TextView>(R.id.txtHidStatus)
+        if (ok) {
+            findViewById<MaterialButton>(R.id.btnHidScan).text = "🔍 찾는 중… (약 12초)"
+            status.text = "컴퓨터의 '설정 › 블루투스 및 장치' 화면을 열어 두세요. 그래야 컴퓨터가 검색됩니다."
+        } else {
+            status.text = "검색을 시작하지 못했습니다. 블루투스가 켜져 있는지 확인하세요" +
+                if (Build.VERSION.SDK_INT < 31) " (Android 11 이하는 위치(GPS)도 켜야 합니다)" else ""
+        }
+        updateHidCheck()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun renderFound() {
+        val list = findViewById<LinearLayout>(R.id.listHid)
+        list.removeAllViews()
+        val isPc = { d: android.bluetooth.BluetoothDevice ->
+            d.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.COMPUTER }
+        found.values.sortedByDescending(isPc).forEach { d ->
+            val bonded = d.bondState == android.bluetooth.BluetoothDevice.BOND_BONDED
+            list.addView(MaterialButton(this).apply {
+                text = (if (isPc(d)) "💻 " else "📟 ") + d.name + if (bonded) "  (페어링됨)" else ""
+                isAllCaps = false
+                setOnClickListener { pairAndConnect(d) }
+            })
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun pairAndConnect(d: android.bluetooth.BluetoothDevice) {
+        val adapter = (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter
+        runCatching { adapter.cancelDiscovery() } // 검색 중이면 페어링이 느려짐
+        val status = findViewById<TextView>(R.id.txtHidStatus)
+        if (d.bondState == android.bluetooth.BluetoothDevice.BOND_BONDED) {
+            status.text = "${d.name} 에 마우스로 연결 중…"
+            RemoteHub.connectHid(d.address)
+            return
+        }
+        pairingAddr = d.address
+        status.text = if (d.createBond()) "페어링 요청을 보냈습니다… 양쪽에 뜨는 확인 창을 눌러주세요"
+        else "페어링을 시작하지 못했습니다. 컴퓨터에서 이 폰을 '장치 제거'한 뒤 다시 시도하세요."
+    }
+
+    /** 지금 어디까지 됐는지 한 줄로 */
+    @SuppressLint("MissingPermission")
+    private fun updateHidCheck() {
+        val t = findViewById<TextView>(R.id.txtHidCheck)
+        val pcs = runCatching {
+            (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter.bondedDevices.count {
+                it.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.COMPUTER }
+        }.getOrDefault(0)
+        t.text = "점검: 마우스 기능 " + when {
+            !HidMouse.supported -> "❌ (Android 9 이상 필요)"
+            HidMouse.registered -> "✅ 준비됨"
+            HidMouse.lastError != null -> "❌ " + HidMouse.lastError
+            else -> "⏳ 준비 전 (버튼을 누르면 준비)"
+        } + " · 페어링된 컴퓨터 ${pcs}대" + if (HidMouse.connected) " · 🟢 연결됨" else ""
     }
 
     private fun renderPads(pads: List<PadDiscovery.Pad>) {
@@ -581,13 +715,14 @@ class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView
 
     private fun grantResults(res: IntArray) = res.isNotEmpty() && res.all { it == PackageManager.PERMISSION_GRANTED }
 
-    companion object { private const val REQ_BT = 7; private const val REQ_HID = 8 }
+    companion object { private const val REQ_BT = 7; private const val REQ_HID = 8; private const val REQ_HID_SCAN = 10 }
 
     override fun onDestroy() {
         // 화면을 닫아도 연결은 유지 (시계 조작용). 해제는 '연결 해제' 버튼 또는 알림에서.
         main.removeCallbacksAndMessages(null)
         if (RemoteHub.uiListener === this) RemoteHub.uiListener = null
         if (mouseMode) RemoteHub.send("CURSOR OFF")
+        if (scanReceiverOn) runCatching { unregisterReceiver(scanReceiver) }
         super.onDestroy()
     }
 }

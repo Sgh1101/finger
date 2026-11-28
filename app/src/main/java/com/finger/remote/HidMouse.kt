@@ -40,7 +40,11 @@ object HidMouse {
     private val io = Executors.newSingleThreadExecutor()
 
     private var hid: BluetoothHidDevice? = null
-    @Volatile private var registered = false
+    /** 블루투스 마우스 기능이 시스템에 등록됐는지 (컴퓨터가 '마우스'로 볼 수 있는 상태) */
+    @Volatile var registered = false
+        private set
+    var lastError: String? = null
+        private set
     @Volatile var host: BluetoothDevice? = null
         private set
     private var pendingAddr: String? = null
@@ -115,13 +119,18 @@ object HidMouse {
             BluetoothHidDevice.SUBCLASS1_COMBO, DESCRIPTOR
         )
         val ok = try { h.registerApp(sdp, null, null, io, callback) } catch (e: Exception) { false }
-        if (!ok) status("블루투스 마우스 등록 실패 – 다른 앱이 이미 블루투스 키보드/마우스 기능을 쓰는 중일 수 있습니다")
+        if (!ok) {
+            lastError = "블루투스 마우스 등록 실패 – 다른 앱이 이미 블루투스 키보드/마우스 기능을 쓰는 중일 수 있습니다"
+            status(lastError!!)
+        }
     }
 
     // by lazy: 안드로이드 8 이하에는 이 클래스가 없음 → 앱 시작 때 만들면 바로 꺼지므로 필요할 때 생성
     private val callback by lazy { object : BluetoothHidDevice.Callback() {
         override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, reg: Boolean) {
             registered = reg
+            if (reg) lastError = null
+            if (!reg) status("블루투스 마우스 등록이 해제됐습니다 (블루투스를 껐다 켰다면 다시 시도하세요)")
             if (reg) {
                 status("블루투스 마우스 준비됨 – 컴퓨터에서 연결하세요")
                 pendingAddr?.let { connectNow(it) }

@@ -61,14 +61,20 @@
                     android:layout_height="wrap_content" android:text="🖱 블루투스 마우스 – 컴퓨터 (설치 없이)" />
                 <TextView style="@style/Sub" android:layout_width="wrap_content"
                     android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                    android:text="폰이 블루투스 마우스·키보드가 됩니다. 컴퓨터엔 아무것도 설치 안 해도 됩니다.\n\n처음 한 번: ① 아래 '새 컴퓨터 연결' ② 컴퓨터에서 설정 › 블루투스 › 장치 추가 › 이 폰 선택\n다음부터: '페어링된 컴퓨터'에서 선택 (또는 컴퓨터가 자동 연결)" />
+                    android:text="폰이 블루투스 마우스·키보드가 됩니다. 컴퓨터엔 아무것도 설치 안 해도 됩니다.\n\n처음 한 번 (둘 중 하나):\n A) 컴퓨터의 블루투스 설정 화면을 열어 둔 채 → '주변 컴퓨터 찾기' → 컴퓨터 선택\n B) '새 컴퓨터 연결' → 컴퓨터에서 장치 추가 › 이 폰 선택\n ※ 양쪽에 뜨는 페어링 확인(숫자) 창을 꼭 '연결/확인' 눌러야 합니다\n다음부터: '페어링된 컴퓨터 보기'에서 선택" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnHidPair"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="10dp" android:text="새 컴퓨터 연결 (폰 검색 허용)" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnHidScan"
+                    style="@style/OutlineBtn"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="🔍 주변 컴퓨터 찾기 (폰에서 페어링)" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnHidList"
                     style="@style/OutlineBtn"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:text="페어링된 컴퓨터 보기" />
+                <TextView android:id="@+id/txtHidCheck" style="@style/Sub" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="12sp" />
                 <LinearLayout android:id="@+id/listHid" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:orientation="vertical" />
                 <TextView android:id="@+id/txtHidStatus" android:layout_width="wrap_content"

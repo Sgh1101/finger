@@ -12,6 +12,12 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- 블루투스 마우스: 컴퓨터가 폰을 찾을 수 있게 '검색 허용' -->
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <!-- 블루투스 마우스: 폰에서 주변 컴퓨터를 찾아 직접 페어링 (위치 정보는 쓰지 않음) -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <!-- Android 11 이하는 블루투스 검색에 위치 권한이 필요 -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
