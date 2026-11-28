@@ -18,7 +18,7 @@ import com.google.android.gms.wearable.Wearable
  *  - 재연결 중에 누른 명령(시계 등)은 다시 연결되면 보냄(5초 이내 것만)
  *  - 앱 프로세스가 죽어도 서비스가 다시 살아나면 마지막 패드로 자동 재접속
  */
-object RemoteHub : RemoteClient.Listener {
+object RemoteHub : RemoteClient.Listener, HidMouse.Events {
     private lateinit var app: Context
     lateinit var client: RemoteClient
         private set
@@ -37,13 +37,29 @@ object RemoteHub : RemoteClient.Listener {
     fun init(c: Context) {
         app = c.applicationContext
         client = RemoteClient(this)
+        HidMouse.init(app)
+        HidMouse.events = this
     }
 
-    val connected get() = client.connected
+    /** 블루투스 마우스(HID)로 컴퓨터에 연결된 상태인지 */
+    val isHid get() = HidMouse.connected
+
+    /** 상대 앱의 기능 버전 (블루투스 마우스는 컴퓨터에 앱이 없으므로 확인 불필요) */
+    val peerVersion get() = if (HidMouse.connected) 99 else client.padVersion
+
+    var hidStatus: ((String) -> Unit)? = null
+
+    val connected get() = client.connected || HidMouse.connected
 
     // ---------- 연결 시작 / 종료 ----------
     fun connectTcp(host: String, port: Int, pin: String) {
         Prefs.saveTarget(app, "tcp", "$host:$port", pin)
+        start()
+    }
+
+    /** 블루투스 마우스로 컴퓨터에 연결 */
+    fun connectHid(address: String) {
+        Prefs.saveTarget(app, "hid", address, "")
         start()
     }
 
@@ -67,6 +83,9 @@ object RemoteHub : RemoteClient.Listener {
         reconnecting = false
         pending = null
         client.disconnect()
+        val wasHid = HidMouse.connected
+        HidMouse.disconnect()
+        if (wasHid) onDisconnected("연결 해제됨")
         app.stopService(Intent(app, KeepAliveService::class.java))
     }
 
@@ -85,7 +104,9 @@ object RemoteHub : RemoteClient.Listener {
         val addr = Prefs.targetAddr(app)
         val pin = Prefs.targetPin(app)
         try {
-            if (type == "bt") {
+            if (type == "hid") {
+                HidMouse.connect(addr)
+            } else if (type == "bt") {
                 val adapter = (app.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
                 client.connectBluetooth(adapter.getRemoteDevice(addr), pin)
             } else {
@@ -102,7 +123,9 @@ object RemoteHub : RemoteClient.Listener {
     private val retry = Runnable { if (!connected && Prefs.autoReconnect(app)) dial() }
 
     fun send(cmd: String) {
-        if (connected) {
+        if (HidMouse.connected) {
+            HidMouse.handle(cmd)
+        } else if (connected) {
             client.send(cmd)
         } else {
             // 재연결 중이면 잠깐 보관했다가 연결되면 전송
@@ -119,12 +142,28 @@ object RemoteHub : RemoteClient.Listener {
         startKeepAlive()
         Settings.pushAll(app) // 패드에 최신 설정 전송
         pending?.let { (cmd, t) ->
-            if (SystemClock.elapsedRealtime() - t < 5000) client.send(cmd)
+            if (SystemClock.elapsedRealtime() - t < 5000) send(cmd)
         }
         pending = null
         uiListener?.onConnected(deviceName)
         KeepAliveService.refresh(app)
         notifyWatch()
+    }
+
+    // ---------- 블루투스 마우스 콜백 ----------
+    override fun onHidConnected(device: android.bluetooth.BluetoothDevice, name: String) {
+        // 컴퓨터 쪽에서 먼저 연결해 온 경우도 다음에 자동 재연결되도록 저장
+        Prefs.saveTarget(app, "hid", device.address, "")
+        Prefs.setAutoReconnect(app, true)
+        onConnected("PC (블루투스) $name")
+    }
+
+    override fun onHidDisconnected(reason: String) {
+        if (Prefs.targetType(app) == "hid") onDisconnected(reason)
+    }
+
+    override fun onHidStatus(msg: String) {
+        hidStatus?.invoke(msg)
     }
 
     override fun onPadMessage(msg: String) {

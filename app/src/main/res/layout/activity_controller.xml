@@ -53,6 +53,33 @@
                 android:layout_height="wrap_content" android:layout_marginTop="10dp"
                 android:textColor="@color/bad" />
 
+            <!-- 블루투스 마우스: 컴퓨터에 설치 없이 -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="24dp" android:background="@drawable/card_bg"
+                android:orientation="vertical" android:padding="16dp">
+                <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="🖱 블루투스 마우스 – 컴퓨터 (설치 없이)" />
+                <TextView style="@style/Sub" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                    android:text="폰이 블루투스 마우스·키보드가 됩니다. 컴퓨터엔 아무것도 설치 안 해도 됩니다.\n\n처음 한 번: ① 아래 '새 컴퓨터 연결' ② 컴퓨터에서 설정 › 블루투스 › 장치 추가 › 이 폰 선택\n다음부터: '페어링된 컴퓨터'에서 선택 (또는 컴퓨터가 자동 연결)" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnHidPair"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:text="새 컴퓨터 연결 (폰 검색 허용)"
+                    app:backgroundTint="@color/accent" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnHidList"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="페어링된 컴퓨터 보기" />
+                <LinearLayout android:id="@+id/listHid" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical" />
+                <TextView android:id="@+id/txtHidStatus" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                    android:textColor="@color/accent2" />
+                <TextView style="@style/Sub" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="12sp"
+                    android:text="⚠ 이 폰을 전에 컴퓨터와 '폰'으로 페어링한 적 있으면, 컴퓨터에서 그 장치를 제거하고 다시 추가해야 마우스로 인식됩니다." />
+            </LinearLayout>
+
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="24dp" android:background="@drawable/card_bg"
                 android:orientation="vertical" android:padding="16dp">

@@ -37,6 +37,10 @@ object Prefs {
     fun askedBattery(c: Context) = sp(c).getBoolean("askedBat", false)
     fun setAskedBattery(c: Context) = sp(c).edit().putBoolean("askedBat", true).apply()
 
+    /** 블루투스 키보드로 입력할 때 컴퓨터가 지금 한글 입력 상태인지 (앱이 기억) */
+    fun hidKorean(c: Context) = sp(c).getBoolean("hidKo", false)
+    fun setHidKorean(c: Context, v: Boolean) = sp(c).edit().putBoolean("hidKo", v).apply()
+
     fun sens(c: Context) = sp(c).getInt("sens", 7)
     fun setSens(c: Context, v: Int) = sp(c).edit().putInt("sens", v).apply()
 

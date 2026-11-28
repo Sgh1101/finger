@@ -53,8 +53,8 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
 
     private val autoNext = object : Runnable {
         override fun run() {
-            if (client.connected && swAuto.isChecked) {
-                client.send("NEXT")
+            if (RemoteHub.connected && swAuto.isChecked) {
+                RemoteHub.send("NEXT")
                 main.postDelayed(this, autoMs())
             }
         }
@@ -89,6 +89,10 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         btnConnect.setOnClickListener { connectFromForm() }
         listBt = findViewById(R.id.listBt)
         findViewById<MaterialButton>(R.id.btnBtList).setOnClickListener { showBonded() }
+        // 블루투스 마우스
+        findViewById<MaterialButton>(R.id.btnHidPair).setOnClickListener { hidPair() }
+        findViewById<MaterialButton>(R.id.btnHidList).setOnClickListener { hidList() }
+        RemoteHub.hidStatus = { msg -> runOnUiThread { findViewById<TextView>(R.id.txtHidStatus).text = msg } }
 
         findViewById<TouchPadView>(R.id.touchPad).callback = this
 
@@ -98,7 +102,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
             mouseContainer.visibility = if (id == R.id.btnModeMouse) View.VISIBLE else View.GONE
             buttonContainer.visibility = if (id == R.id.btnModeButtons) View.VISIBLE else View.GONE
             val m = id == R.id.btnModeMouse
-            if (m != mouseMode) { mouseMode = m; client.send(if (m) "CURSOR ON" else "CURSOR OFF") }
+            if (m != mouseMode) { mouseMode = m; RemoteHub.send(if (m) "CURSOR ON" else "CURSOR OFF") }
         }
 
         // 마우스 모드
@@ -210,7 +214,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
 
     private fun restartAuto() {
         main.removeCallbacks(autoNext)
-        if (swAuto.isChecked && client.connected) {
+        if (swAuto.isChecked && RemoteHub.connected) {
             main.postDelayed(autoNext, autoMs())
         }
     }
@@ -238,7 +242,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     }
 
     private fun send(cmd: String, haptic: Boolean = true) {
-        if (!client.connected && !RemoteHub.reconnecting) return
+        if (!RemoteHub.connected && !RemoteHub.reconnecting) return
         RemoteHub.send(cmd) // 재연결 중이면 보관했다가 연결되면 전송
         if (haptic && Settings.b(this, "g_haptic")) window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         // 수동으로 넘겼으면 자동 넘기기 타이머를 다시 시작
@@ -266,7 +270,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         btnConnect.text = "연결"
         txtDevice.text = "● $deviceName 에 연결됨"
         // 패드 앱이 예전 버전이면 홈·볼륨 등 새 기능 명령을 모르고 무시함 → 알려줌
-        if (client.padVersion < Protocol.MIN_PAD_VERSION_FOR_SYSTEM) {
+        if (RemoteHub.peerVersion < Protocol.MIN_PAD_VERSION_FOR_SYSTEM) {
             androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("패드 앱 업데이트 필요")
                 .setMessage("패드(\"$deviceName\")에 설치된 앱이 예전 버전입니다.\n" +
@@ -286,7 +290,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         panelControl.visibility = View.VISIBLE
         discovery.stop()
         restartAuto()
-        if (mouseMode) client.send("CURSOR ON")
+        if (mouseMode) RemoteHub.send("CURSOR ON")
         txtDevice.setTextColor(getColor(R.color.ok))
         askBatteryExemption()
     }
@@ -338,6 +342,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     override fun onRequestPermissionsResult(rc: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(rc, perms, res)
         if (rc == REQ_BT && btPermOk()) showBonded()
+        if (rc == REQ_HID && grantResults(res)) hidList()
     }
 
     @SuppressLint("MissingPermission")
@@ -370,6 +375,59 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         if (pin.length != 4) { txtConnMsg.text = "PIN 4자리를 먼저 입력하세요"; editPin.requestFocus(); return }
         txtConnMsg.text = "블루투스 연결 중…"
         RemoteHub.connectBt(d.address, pin)
+    }
+
+    // ---------- 블루투스 마우스 (컴퓨터) ----------
+    private fun hidPermsOk(): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return true
+        val need = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+            .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (need.isEmpty()) return true
+        requestPermissions(need.toTypedArray(), REQ_HID)
+        return false
+    }
+
+    private fun hidReady(): Boolean {
+        if (!HidMouse.supported) { txtConnMsg.text = "블루투스 마우스는 안드로이드 9 이상에서만 됩니다"; return false }
+        if (!hidPermsOk()) return false
+        val err = HidMouse.start()
+        if (err != null) { txtConnMsg.text = err; return false }
+        return true
+    }
+
+    /** 새 컴퓨터: 폰을 2분간 '검색 가능'으로 → 컴퓨터에서 장치 추가 */
+    private fun hidPair() {
+        if (!hidReady()) return
+        txtConnMsg.text = ""
+        findViewById<TextView>(R.id.txtHidStatus).text =
+            "컴퓨터에서: 설정 › 블루투스 및 장치 › 장치 추가 › 블루투스 › \"${Build.MODEL}\" 선택"
+        runCatching {
+            startActivity(android.content.Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
+                .putExtra(android.bluetooth.BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120))
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun hidList() {
+        if (!hidReady()) return
+        val list = findViewById<LinearLayout>(R.id.listHid)
+        list.removeAllViews()
+        val adapter = (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter
+        val devices = adapter.bondedDevices.orEmpty().sortedByDescending {
+            it.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.COMPUTER
+        }
+        if (devices.isEmpty()) { txtConnMsg.text = "페어링된 기기가 없습니다. '새 컴퓨터 연결'을 먼저 하세요"; return }
+        devices.forEach { d ->
+            val pc = d.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.COMPUTER
+            list.addView(MaterialButton(this).apply {
+                text = (if (pc) "💻 " else "📟 ") + (d.name ?: d.address)
+                isAllCaps = false
+                setOnClickListener {
+                    findViewById<TextView>(R.id.txtHidStatus).text = "${d.name} 에 연결 중…"
+                    RemoteHub.connectHid(d.address)
+                }
+            })
+        }
     }
 
     private fun renderPads(pads: List<PadDiscovery.Pad>) {
@@ -439,6 +497,29 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
             orientation = LinearLayout.VERTICAL; setPadding(40, 20, 40, 0)
             addView(edit); addView(row); addView(row2)
         }
+        if (RemoteHub.isHid) {
+            // 블루투스 키보드는 '키'를 보내므로 컴퓨터의 한/영 상태를 앱이 알아야 함
+            box.addView(TextView(this).apply {
+                text = "컴퓨터의 지금 입력 상태 (틀리면 바꿔주세요)"; textSize = 12f; setTextColor(getColor(R.color.sub))
+                setPadding(0, 16, 0, 0)
+            })
+            val g = android.widget.RadioGroup(this).apply { orientation = android.widget.RadioGroup.HORIZONTAL }
+            val en = android.widget.RadioButton(this).apply { id = View.generateViewId(); text = "영어"; setTextColor(getColor(R.color.text)) }
+            val ko = android.widget.RadioButton(this).apply { id = View.generateViewId(); text = "한글"; setTextColor(getColor(R.color.text)) }
+            g.addView(en); g.addView(ko)
+            g.check(if (Prefs.hidKorean(this)) ko.id else en.id)
+            g.setOnCheckedChangeListener { _, id -> Prefs.setHidKorean(this, id == ko.id) }
+            box.addView(g)
+            val row3 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row3.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "한/영 키"
+                setOnClickListener { send("KEY HANGUL"); g.check(if (Prefs.hidKorean(this@ControllerActivity)) en.id else ko.id) }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row3.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "⏯ 재생"; setOnClickListener { send("MEDIA PLAY") }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            box.addView(row3)
+        }
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("⌨ 컴퓨터에 입력")
             .setView(box)
@@ -464,7 +545,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
 
     // ---------- 볼륨키: 아래 = 다음, 위 = 이전 ----------
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (client.connected && swVolume.isChecked) {
+        if (RemoteHub.connected && swVolume.isChecked) {
             when (keyCode) {
                 KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP -> {
                     val down = (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) != Settings.b(this, "g_vol_invert")
@@ -482,7 +563,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (client.connected && swVolume.isChecked &&
+        if (RemoteHub.connected && swVolume.isChecked &&
             (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)) return true
         return super.onKeyUp(keyCode, event)
     }
@@ -490,7 +571,7 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     override fun onResume() {
         super.onResume()
         applySettings()
-        if (!client.connected) discovery.start()
+        if (!RemoteHub.connected) discovery.start()
     }
 
     override fun onPause() {
@@ -498,13 +579,15 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         discovery.stop()
     }
 
-    companion object { private const val REQ_BT = 7 }
+    private fun grantResults(res: IntArray) = res.isNotEmpty() && res.all { it == PackageManager.PERMISSION_GRANTED }
+
+    companion object { private const val REQ_BT = 7; private const val REQ_HID = 8 }
 
     override fun onDestroy() {
         // 화면을 닫아도 연결은 유지 (시계 조작용). 해제는 '연결 해제' 버튼 또는 알림에서.
         main.removeCallbacksAndMessages(null)
         if (RemoteHub.uiListener === this) RemoteHub.uiListener = null
-        if (mouseMode) client.send("CURSOR OFF")
+        if (mouseMode) RemoteHub.send("CURSOR OFF")
         super.onDestroy()
     }
 }
