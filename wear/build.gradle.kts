@@ -12,8 +12,8 @@ android {
         applicationId = "com.finger.remote"
         minSdk = 30   // Wear OS 3 (갤럭시 워치4 이상)
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
     }
     buildTypes {
         release {

@@ -127,6 +127,10 @@ object RemoteHub : RemoteClient.Listener {
         notifyWatch()
     }
 
+    override fun onPadMessage(msg: String) {
+        uiListener?.onPadMessage(msg)
+    }
+
     override fun onDisconnected(reason: String) {
         deviceName = null
         // PIN이 틀린 경우는 재시도해도 소용없음

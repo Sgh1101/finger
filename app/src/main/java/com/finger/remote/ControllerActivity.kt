@@ -121,6 +121,8 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         bind(R.id.btnClick) { send("CLICK") }
         bind(R.id.btnDClick) { send("DCLICK") }
         bind(R.id.btnCenter) { send("CENTER") }
+        bind(R.id.btnRClick) { send("RCLICK") }
+        bind(R.id.btnKeyboard) { showKeyboard() }
 
         bind(R.id.btnNext) { send("NEXT") }
         bind(R.id.btnPrev) { send("PREV") }
@@ -263,6 +265,23 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
         btnConnect.isEnabled = true
         btnConnect.text = "연결"
         txtDevice.text = "● $deviceName 에 연결됨"
+        // 패드 앱이 예전 버전이면 홈·볼륨 등 새 기능 명령을 모르고 무시함 → 알려줌
+        if (client.padVersion < Protocol.MIN_PAD_VERSION_FOR_SYSTEM) {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("패드 앱 업데이트 필요")
+                .setMessage("패드(\"$deviceName\")에 설치된 앱이 예전 버전입니다.\n" +
+                    "홈 · 볼륨 · 웹툰 같은 새 기능이 패드에서 동작하지 않습니다.\n\n" +
+                    "폰에 설치한 것과 같은 FingerRemote.apk를 패드에도 설치해 주세요.")
+                .setPositiveButton("확인", null)
+                .show()
+        }
+        // 컴퓨터에 연결되면 마우스 모드로 바로 시작
+        if (deviceName.startsWith("PC")) {
+            findViewById<MaterialButtonToggleGroup>(R.id.modeGroup).check(R.id.btnModeMouse)
+            findViewById<View>(R.id.btnKeyboard).visibility = View.VISIBLE
+        } else {
+            findViewById<View>(R.id.btnKeyboard).visibility = View.GONE
+        }
         panelConnect.visibility = View.GONE
         panelControl.visibility = View.VISIBLE
         discovery.stop()
@@ -289,6 +308,10 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
             }
             .setNegativeButton("나중에", null)
             .show()
+    }
+
+    override fun onPadMessage(msg: String) {
+        android.widget.Toast.makeText(this, "패드: $msg", android.widget.Toast.LENGTH_LONG).show()
     }
 
     override fun onDisconnected(reason: String) {
@@ -388,6 +411,51 @@ class ControllerActivity : AppCompatActivity(), RemoteClient.Listener, TouchPadV
     override fun onClick() = send("CLICK")
     override fun onDoubleClick() = send("DCLICK")
     override fun onLongClick(ms: Long) = send("LCLICK $ms")
+    override fun onRightClick() = send("RCLICK")
+
+    override fun onScrollDelta(dx: Float, dy: Float) {
+        val k = Settings.f(this, "m_scroll") * if (Settings.b(this, "m_scroll_invert")) -1 else 1
+        send("SCROLL ${"%.4f".format(java.util.Locale.US, dx * k)} ${"%.4f".format(java.util.Locale.US, dy * k)}", haptic = false)
+    }
+
+    /** ⌨ 컴퓨터에 글자 입력 (한글 포함) */
+    private fun showKeyboard() {
+        val edit = EditText(this).apply {
+            hint = "보낼 글자"; setTextColor(getColor(R.color.text)); setHintTextColor(0xFF666666.toInt())
+        }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun key(label: String, cmd: String) = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = label; minWidth = 0; minimumWidth = 0
+            setOnClickListener { send(cmd) }
+        }.also { row.addView(it, LinearLayout.LayoutParams(0, -2, 1f)) }
+        key("⏎", "KEY ENTER"); key("⌫", "KEY BACKSPACE"); key("Esc", "KEY ESC"); key("Tab", "KEY TAB")
+        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun key2(label: String, cmd: String) = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = label; minWidth = 0; minimumWidth = 0
+            setOnClickListener { send(cmd) }
+        }.also { row2.addView(it, LinearLayout.LayoutParams(0, -2, 1f)) }
+        key2("←", "KEY LEFT"); key2("→", "KEY RIGHT"); key2("F11", "KEY F11"); key2("전체선택", "HOTKEY CTRL A")
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(40, 20, 40, 0)
+            addView(edit); addView(row); addView(row2)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("⌨ 컴퓨터에 입력")
+            .setView(box)
+            .setPositiveButton("보내기") { _, _ ->
+                val t = edit.text.toString()
+                if (t.isNotEmpty()) send("TEXT " + android.util.Base64.encodeToString(t.toByteArray(), android.util.Base64.NO_WRAP))
+            }
+            .setNeutralButton("보내고 ⏎") { _, _ ->
+                val t = edit.text.toString()
+                if (t.isNotEmpty()) send("TEXT " + android.util.Base64.encodeToString(t.toByteArray(), android.util.Base64.NO_WRAP))
+                send("KEY ENTER")
+            }
+            .setNegativeButton("닫기", null)
+            .show()
+        edit.requestFocus()
+    }
+
     override fun onScroll(durationMs: Long, dx: Float, dy: Float) {
         val k = Settings.f(this, "m_scroll") * if (Settings.b(this, "m_scroll_invert")) -1 else 1
         val ms = (durationMs / Settings.f(this, "m_scroll_speed")).toLong()

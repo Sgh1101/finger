@@ -20,7 +20,13 @@ class RemoteClient(private val listener: Listener) {
     interface Listener {
         fun onConnected(deviceName: String)
         fun onDisconnected(reason: String)
+        /** 패드가 보낸 알림 (예: 동작 실패) */
+        fun onPadMessage(msg: String) {}
     }
+
+    /** 연결된 패드 앱의 기능 버전 (예전 앱은 0) */
+    @Volatile var padVersion = 0
+        private set
 
     private class Conn(val input: InputStream, val output: OutputStream, val closer: Closeable)
 
@@ -73,13 +79,16 @@ class RemoteClient(private val listener: Listener) {
                 conn = c.closer
                 writer = w
                 connected = true
-                val name = resp.removePrefix("OK").trim().replace('_', ' ')
+                val parts = resp.split(" ")
+                val name = parts.getOrElse(1) { "패드" }.replace('_', ' ')
+                padVersion = parts.getOrNull(2)?.removePrefix("V")?.toIntOrNull() ?: 0
                 post {
                     listener.onConnected(name)
                     main.postDelayed(pinger, 5000)
                 }
                 while (true) {
-                    r.readLine() ?: break // 끊김 감지
+                    val line = r.readLine() ?: break // 끊김 감지
+                    if (line.startsWith("FAIL")) post { listener.onPadMessage(line.removePrefix("FAIL").trim()) }
                 }
                 if (connected) dropped("패드와 연결이 끊어졌습니다")
             } catch (e: Exception) {

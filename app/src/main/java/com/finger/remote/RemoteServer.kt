@@ -25,7 +25,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 class RemoteServer(
     private val context: Context,
     private val pinProvider: () -> String,
-    private val onCommand: (String) -> Unit,
+    /** 반환값이 있으면 폰으로 그대로 회신 (예: "FAIL ...") */
+    private val onCommand: (String) -> String?,
 ) {
     private var serverSocket: ServerSocket? = null
     private val clients = CopyOnWriteArrayList<Closeable>()
@@ -120,7 +121,8 @@ class RemoteServer(
                 writer.println("DENY")
                 return
             }
-            writer.println("OK " + Build.MODEL.replace(' ', '_'))
+            // 앱 버전도 함께 알려줌 → 폰이 패드 앱이 오래됐는지 확인 가능
+            writer.println("OK " + Build.MODEL.replace(' ', '_') + " V" + Protocol.VERSION)
             clients.add(conn)
             ReceiverState.update { it.copy(clients = clients.size, lastEvent = "연결됨: $who") }
 
@@ -132,7 +134,7 @@ class RemoteServer(
                     writer.println("PONG")
                     continue
                 }
-                onCommand(cmd)
+                onCommand(cmd)?.let { writer.println(it) }
                 ReceiverState.update { it.copy(lastEvent = cmd.substringBefore(' ')) }
             }
         } catch (e: Exception) {

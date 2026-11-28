@@ -28,7 +28,11 @@ class GestureService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         ReceiverState.update { it.copy(serviceOn = true) }
-        server = RemoteServer(this, { Prefs.pin(this) }) { cmd -> main.post { execute(cmd) } }
+        server = RemoteServer(this, { Prefs.pin(this) }) { cmd ->
+            // 홈·볼륨 같은 시스템 동작은 바로 실행하고 결과를 폰에 알려줌
+            if (cmd.startsWith("SYS ") || cmd.startsWith("VOL ")) runSystemNow(cmd)
+            else { main.post { execute(cmd) }; null }
+        }
             .also { it.start() }
         // 블루투스를 나중에 켜도 자동으로 블루투스 서버 시작
         registerReceiver(btReceiver, android.content.IntentFilter(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED))
@@ -97,6 +101,7 @@ class GestureService : AccessibilityService() {
                 "CENTER" -> { val s = screen(); cx = s.x / 2f; cy = s.y / 2f; showCursor() }
                 "CLICK" -> { showCursor(); tapPx(cx, cy) }
                 "DCLICK" -> { showCursor(); doubleTapPx(cx, cy) }
+                "RCLICK" -> { showCursor(); dispatch(GestureDescription.Builder().addStroke(strokeAt(cx, cy, 0, 700)).build()) } // 패드: 우클릭 = 길게 누르기
                 "LCLICK" -> { showCursor(); dispatch(GestureDescription.Builder().addStroke(strokeAt(cx, cy, 0, t[1].toLong().coerceIn(500, 10_000))).build()) }
                 "CSWIPE" -> cursorSwipe(t[1].toLong(), t[2].toFloat(), t[3].toFloat())
                 "BACK" -> performGlobalAction(GLOBAL_ACTION_BACK)
@@ -148,7 +153,20 @@ class GestureService : AccessibilityService() {
     }
 
     // ================= 시스템 / 볼륨 =================
-    private fun system(what: String) {
+    /** 결과를 돌려주는 시스템 명령 실행 (실패 시 "FAIL 이유" → 폰에 표시) */
+    private fun runSystemNow(cmd: String): String? {
+        val t = cmd.split(" ")
+        val err = try {
+            if (t[0] == "SYS") system(t[1]) else volume(t[1])
+        } catch (e: Exception) {
+            "${e.javaClass.simpleName}: ${e.message}"
+        }
+        ReceiverState.update { it.copy(lastEvent = cmd + if (err == null) " ✓" else " ✗") }
+        return err?.let { "FAIL $cmd | $it" }
+    }
+
+    /** @return 실패 이유, 성공이면 null */
+    private fun system(what: String): String? {
         val a = when (what) {
             "HOME" -> GLOBAL_ACTION_HOME
             "BACK" -> GLOBAL_ACTION_BACK
@@ -156,24 +174,28 @@ class GestureService : AccessibilityService() {
             "NOTIF" -> GLOBAL_ACTION_NOTIFICATIONS
             "QS" -> GLOBAL_ACTION_QUICK_SETTINGS
             "POWER" -> GLOBAL_ACTION_POWER_DIALOG
-            "LOCK" -> if (Build.VERSION.SDK_INT >= 28) GLOBAL_ACTION_LOCK_SCREEN else return
-            "SHOT" -> if (Build.VERSION.SDK_INT >= 28) GLOBAL_ACTION_TAKE_SCREENSHOT else return
-            else -> return
+            "LOCK" -> if (Build.VERSION.SDK_INT >= 28) GLOBAL_ACTION_LOCK_SCREEN else return "Android 9 이상 필요"
+            "SHOT" -> if (Build.VERSION.SDK_INT >= 28) GLOBAL_ACTION_TAKE_SCREENSHOT else return "Android 9 이상 필요"
+            else -> return "모르는 명령"
         }
-        performGlobalAction(a)
+        return if (performGlobalAction(a)) null else "시스템이 거부함 (접근성 권한을 껐다 켜 보세요)"
     }
 
-    private fun volume(what: String) {
+    /** @return 실패 이유, 성공이면 null */
+    private fun volume(what: String): String? {
         val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
         val dir = when (what) {
             "UP" -> android.media.AudioManager.ADJUST_RAISE
             "DOWN" -> android.media.AudioManager.ADJUST_LOWER
             "MUTE" -> android.media.AudioManager.ADJUST_TOGGLE_MUTE
-            else -> return
+            else -> return "모르는 명령"
         }
-        // 패드 화면에 볼륨 표시줄도 띄움
-        runCatching {
+        // 패드 화면에 볼륨 표시줄도 띄움. 방해 금지 모드 등에서는 SecurityException 가능 → 이유를 폰에 표시
+        return try {
             am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, dir, android.media.AudioManager.FLAG_SHOW_UI)
+            null
+        } catch (e: SecurityException) {
+            "볼륨 변경이 막혀 있음 (방해 금지 모드 확인): ${e.message}"
         }
     }
 

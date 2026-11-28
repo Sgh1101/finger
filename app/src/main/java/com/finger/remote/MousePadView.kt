@@ -29,6 +29,10 @@ class MousePadView @JvmOverloads constructor(
         fun onDoubleClick()
         fun onLongClick(ms: Long)
         fun onScroll(durationMs: Long, dx: Float, dy: Float)
+        /** 두 손가락 쓰는 중 실시간 이동량 (PC 휠 스크롤용) */
+        fun onScrollDelta(dx: Float, dy: Float)
+        /** 두 손가락 탭 = 우클릭 (노트북 터치패드와 같음) */
+        fun onRightClick()
     }
 
     var callback: Callback? = null
@@ -56,6 +60,11 @@ class MousePadView @JvmOverloads constructor(
     private var sx = 0f
     private var sy = 0f
     private var scrollStartT = 0L
+    private var lastCx = 0f
+    private var lastCy = 0f
+    private var scrollMoved = 0f
+    private var scrollAccX = 0f
+    private var scrollAccY = 0f
     private var accX = 0f
     private var accY = 0f
     private var lastSend = 0L
@@ -97,11 +106,26 @@ class MousePadView @JvmOverloads constructor(
                     twoFinger = true
                     flush()
                     sx = cx(e); sy = cy(e); scrollStartT = e.eventTime
+                    lastCx = sx; lastCy = sy; scrollMoved = 0f
+                    scrollAccX = 0f; scrollAccY = 0f
                 }
             }
             MotionEvent.ACTION_MOVE -> {
                 fx = e.x; fy = e.y; invalidate()
-                if (twoFinger) return true
+                if (twoFinger) {
+                    if (e.pointerCount >= 2) {
+                        val ncx = cx(e); val ncy = cy(e)
+                        scrollAccX += (ncx - lastCx) / width; scrollAccY += (ncy - lastCy) / width
+                        scrollMoved += hypot(ncx - lastCx, ncy - lastCy)
+                        lastCx = ncx; lastCy = ncy
+                        val now = SystemClock.uptimeMillis()
+                        if (now - lastSend >= 30 && (scrollAccX != 0f || scrollAccY != 0f)) {
+                            callback?.onScrollDelta(scrollAccX, scrollAccY)
+                            scrollAccX = 0f; scrollAccY = 0f; lastSend = now
+                        }
+                    }
+                    return true
+                }
                 val dx = e.x - lastX
                 val dy = e.y - lastY
                 val dt = (e.eventTime - lastT).coerceAtLeast(1)
@@ -124,6 +148,10 @@ class MousePadView @JvmOverloads constructor(
                     val dx = (ex - sx) / width
                     val dy = (ey - sy) / width
                     if (hypot(dx, dy) > 0.03f) callback?.onScroll(e.eventTime - scrollStartT, dx, dy)
+                    else if (scrollMoved < slop * 2 && e.eventTime - scrollStartT < 350) {
+                        callback?.onRightClick()
+                        performHapticFeedback(HAPTIC_FEEDBACK_ENABLED)
+                    }
                 }
             }
             MotionEvent.ACTION_UP -> {

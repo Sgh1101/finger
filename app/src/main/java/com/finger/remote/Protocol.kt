@@ -16,6 +16,9 @@ import java.net.NetworkInterface
  */
 object Protocol {
     const val DEFAULT_PORT = 47123
+    /** 프로토콜 기능 버전. 홈/볼륨(SYS, VOL)은 7부터 */
+    const val VERSION = 8
+    const val MIN_PAD_VERSION_FOR_SYSTEM = 7
     const val SERVICE_TYPE = "_fingerremote._tcp."
     val BT_UUID: java.util.UUID = java.util.UUID.fromString("6f1e2a40-8c3b-4d7e-9a51-2b6c0f4e7d19")
 
