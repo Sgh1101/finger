@@ -11,8 +11,8 @@ android {
         applicationId = "com.finger.remote"
         minSdk = 24          // dispatchGesture()는 API 24(Android 7.0)부터 지원
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.10"
+        versionCode = 12
+        versionName = "1.11"
     }
 
     buildTypes {

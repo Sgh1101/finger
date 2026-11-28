@@ -93,6 +93,7 @@ class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView
         findViewById<MaterialButton>(R.id.btnHidPair).setOnClickListener { hidPair() }
         findViewById<MaterialButton>(R.id.btnHidList).setOnClickListener { hidList() }
         findViewById<MaterialButton>(R.id.btnHidScan).setOnClickListener { hidScan() }
+        findViewById<MaterialButton>(R.id.btnHidDiag).setOnClickListener { copyDiagnostics() }
         RemoteHub.hidStatus = { msg -> runOnUiThread { findViewById<TextView>(R.id.txtHidStatus).text = msg; updateHidCheck() } }
         updateHidCheck()
 
@@ -460,12 +461,19 @@ class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView
                     renderFound()
                 }
                 android.bluetooth.BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
+                    HidMouse.log("주변 검색 끝: ${found.size}개 발견 (컴퓨터 ${found.values.count { it.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.COMPUTER }}개)")
                     findViewById<MaterialButton>(R.id.btnHidScan).text = "🔍 주변 컴퓨터 찾기 (폰에서 페어링)"
                     if (found.isEmpty()) status.text =
                         "주변에서 기기를 못 찾았습니다. 컴퓨터의 '설정 › 블루투스 및 장치' 화면을 연 채로 다시 찾아보세요 (그 화면이 열려 있어야 컴퓨터가 검색됩니다)."
                 }
                 android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
                     val d = deviceExtra(i) ?: return
+                    HidMouse.log("페어링 상태: ${d.name} → " + when (i.getIntExtra(android.bluetooth.BluetoothDevice.EXTRA_BOND_STATE, -1)) {
+                        android.bluetooth.BluetoothDevice.BOND_BONDING -> "진행 중"
+                        android.bluetooth.BluetoothDevice.BOND_BONDED -> "완료"
+                        android.bluetooth.BluetoothDevice.BOND_NONE -> "없음/실패"
+                        else -> "?"
+                    })
                     if (d.address != pairingAddr) return
                     when (i.getIntExtra(android.bluetooth.BluetoothDevice.EXTRA_BOND_STATE, -1)) {
                         android.bluetooth.BluetoothDevice.BOND_BONDING ->
@@ -544,8 +552,22 @@ class ControllerActivity : ThemedActivity(), RemoteClient.Listener, TouchPadView
             return
         }
         pairingAddr = d.address
-        status.text = if (d.createBond()) "페어링 요청을 보냈습니다… 양쪽에 뜨는 확인 창을 눌러주세요"
+        val bondStarted = d.createBond()
+        HidMouse.log("createBond(${d.name}) = $bondStarted")
+        status.text = if (bondStarted) "페어링 요청을 보냈습니다… 양쪽에 뜨는 확인 창을 눌러주세요"
         else "페어링을 시작하지 못했습니다. 컴퓨터에서 이 폰을 '장치 제거'한 뒤 다시 시도하세요."
+    }
+
+    /** 진단 정보를 클립보드에 복사 → 사용자가 붙여넣어 보내면 원인 파악 */
+    private fun copyDiagnostics() {
+        val text = HidMouse.report()
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("진단", text))
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("진단 정보 (복사됨)")
+            .setMessage(text + "\n\n→ 이 내용을 그대로 붙여넣어 보내주세요.")
+            .setPositiveButton("확인", null)
+            .show()
     }
 
     /** 지금 어디까지 됐는지 한 줄로 */

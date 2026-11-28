@@ -75,6 +75,9 @@
                     android:text="페어링된 컴퓨터 보기" />
                 <TextView android:id="@+id/txtHidCheck" style="@style/Sub" android:layout_width="wrap_content"
                     android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="12sp" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnHidDiag"
+                    style="@style/TextBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="📋 진단 정보 복사 (안 될 때 보내주세요)" />
                 <LinearLayout android:id="@+id/listHid" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:orientation="vertical" />
                 <TextView android:id="@+id/txtHidStatus" android:layout_width="wrap_content"

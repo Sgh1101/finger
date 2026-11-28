@@ -87,28 +87,78 @@ object HidMouse {
 
     fun init(c: Context) { app = c.applicationContext }
 
+    // ---------------- 진단 기록 ----------------
+    private val history = ArrayDeque<String>()
+    private val timeFmt = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+
+    /** 단계별 결과 기록 (진단 정보 복사용) */
+    @Synchronized fun log(msg: String) {
+        history.addLast(timeFmt.format(java.util.Date()) + " " + msg)
+        while (history.size > 60) history.removeFirst()
+        Log.i("HidMouse", msg)
+    }
+
+    private fun stateName(s: Int) = when (s) {
+        BluetoothProfile.STATE_CONNECTED -> "연결됨"; BluetoothProfile.STATE_CONNECTING -> "연결 중"
+        BluetoothProfile.STATE_DISCONNECTING -> "끊는 중"; BluetoothProfile.STATE_DISCONNECTED -> "끊김"; else -> "?$s"
+    }
+
+    /** 진단 보고서: 사용자가 복사해서 보내주면 어디서 막혔는지 알 수 있음 */
+    @Synchronized fun report(): String {
+        val sb = StringBuilder()
+        sb.append("[핑거 리모컨 진단]\n")
+        sb.append("폰: ${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
+        val a = runCatching { adapter() }.getOrNull()
+        sb.append("블루투스: ${if (a == null) "없음" else if (a.isEnabled) "켜짐" else "꺼짐"}")
+        runCatching { sb.append(", 검색모드=${a?.scanMode}") }
+        sb.append("\nHID 지원(API28+): $supported, 프로필 연결: ${hid != null}, 등록: $registered\n")
+        lastError?.let { sb.append("마지막 오류: $it\n") }
+        sb.append("현재 연결: ${host?.let { runCatching { it.name }.getOrNull() ?: it.address } ?: "없음"}\n")
+        sb.append("페어링된 기기:\n")
+        runCatching {
+            a?.bondedDevices?.forEach { d ->
+                val cls = d.bluetoothClass?.majorDeviceClass
+                val kind = when (cls) {
+                    android.bluetooth.BluetoothClass.Device.Major.COMPUTER -> "컴퓨터"
+                    android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO -> "오디오"
+                    android.bluetooth.BluetoothClass.Device.Major.PHONE -> "폰"
+                    else -> "기타($cls)"
+                }
+                val st = runCatching { hid?.getConnectionState(d)?.let { stateName(it) } }.getOrNull() ?: "-"
+                sb.append(" - ${runCatching { d.name }.getOrNull()} [$kind] HID=$st\n")
+            }
+        }.onFailure { sb.append(" (읽기 실패: ${it.message})\n") }
+        sb.append("기록:\n")
+        history.forEach { sb.append(" ").append(it).append("\n") }
+        return sb.toString()
+    }
+
     private fun adapter(): BluetoothAdapter? =
         (app.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
 
     /** HID 기능 준비 (프로필 연결 → 앱 등록). 등록돼야 컴퓨터가 '마우스'로 인식 */
     fun start(): String? {
-        if (!supported) return "안드로이드 9 이상에서만 됩니다"
-        val a = adapter() ?: return "블루투스를 지원하지 않는 기기입니다"
-        if (!a.isEnabled) return "폰의 블루투스를 켜주세요"
+        if (!supported) return "안드로이드 9 이상에서만 됩니다".also { log("시작 실패: $it") }
+        val a = adapter() ?: return "블루투스를 지원하지 않는 기기입니다".also { log("시작 실패: $it") }
+        if (!a.isEnabled) return "폰의 블루투스를 켜주세요".also { log("시작 실패: $it") }
         if (hid != null) { if (!registered) register(); return null }
         val ok = try {
             a.getProfileProxy(app, object : BluetoothProfile.ServiceListener {
                 override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                    log("HID 프로필 연결됨")
                     hid = proxy as BluetoothHidDevice
                     register()
                 }
                 override fun onServiceDisconnected(profile: Int) {
+                    log("HID 프로필 끊김")
                     hid = null; registered = false
                 }
             }, BluetoothProfile.HID_DEVICE)
         } catch (e: SecurityException) {
+            log("getProfileProxy 권한 오류: ${e.message}")
             return "블루투스 권한이 필요합니다"
         }
+        log("getProfileProxy(HID) = $ok")
         return if (ok) null else "이 폰은 블루투스 마우스 기능(HID)을 지원하지 않습니다"
     }
 
@@ -118,7 +168,10 @@ object HidMouse {
             "Finger Remote", "Phone as mouse & keyboard", "Finger",
             BluetoothHidDevice.SUBCLASS1_COMBO, DESCRIPTOR
         )
-        val ok = try { h.registerApp(sdp, null, null, io, callback) } catch (e: Exception) { false }
+        val ok = try { h.registerApp(sdp, null, null, io, callback) } catch (e: Exception) {
+            log("registerApp 예외: ${e.javaClass.simpleName} ${e.message}"); false
+        }
+        log("registerApp = $ok")
         if (!ok) {
             lastError = "블루투스 마우스 등록 실패 – 다른 앱이 이미 블루투스 키보드/마우스 기능을 쓰는 중일 수 있습니다"
             status(lastError!!)
@@ -129,6 +182,7 @@ object HidMouse {
     private val callback by lazy { object : BluetoothHidDevice.Callback() {
         override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, reg: Boolean) {
             registered = reg
+            log("등록 상태 변경: registered=$reg, 연결된기기=${pluggedDevice?.address}")
             if (reg) lastError = null
             if (!reg) status("블루투스 마우스 등록이 해제됐습니다 (블루투스를 껐다 켰다면 다시 시도하세요)")
             if (reg) {
@@ -140,6 +194,7 @@ object HidMouse {
         }
 
         override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
+            log("연결 상태: ${runCatching { device.name }.getOrNull() ?: device.address} → ${stateName(state)}")
             when (state) {
                 BluetoothProfile.STATE_CONNECTED -> {
                     host = device
@@ -163,6 +218,7 @@ object HidMouse {
 
     /** 페어링된 컴퓨터에 연결 (주소) */
     fun connect(address: String) {
+        log("연결 요청: $address (등록=$registered)")
         pendingAddr = address
         val err = start()
         if (err != null) { main.post { events?.onHidDisconnected(err) }; return }
@@ -170,6 +226,7 @@ object HidMouse {
         // 일정 시간 안에 안 붙으면 실패로 알려서 재시도하게 함
         main.postDelayed({
             if (!connected && pendingAddr == address) {
+                log("10초 안에 연결 안 됨 (HID 상태=${runCatching { hid?.getConnectionState(adapter()!!.getRemoteDevice(address))?.let { stateName(it) } }.getOrNull()})")
                 events?.onHidDisconnected("컴퓨터에 연결하지 못했습니다 (컴퓨터 블루투스가 켜져 있는지, 페어링돼 있는지 확인)")
             }
         }, 10_000)
@@ -177,7 +234,10 @@ object HidMouse {
 
     private fun connectNow(address: String) {
         val a = adapter() ?: return
-        runCatching { hid?.connect(a.getRemoteDevice(address)) }
+        val d = a.getRemoteDevice(address)
+        val r = runCatching { hid?.connect(d) }
+        log("hid.connect(${runCatching { d.name }.getOrNull() ?: address}, 페어링=${d.bondState == BluetoothDevice.BOND_BONDED}) = " +
+            (r.getOrNull()?.toString() ?: ("예외 " + r.exceptionOrNull()?.message)))
     }
 
     fun disconnect() {
