@@ -9,13 +9,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import android.view.View
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 
 class ReceiverActivity : ThemedActivity() {
 
-    private lateinit var txtService: TextView
+    private lateinit var txtSub: TextView
     private lateinit var txtPin: TextView
     private lateinit var txtAddr: TextView
     private lateinit var txtStatus: TextView
@@ -28,7 +28,7 @@ class ReceiverActivity : ThemedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_receiver)
-        txtService = findViewById(R.id.txtService)
+        txtSub = findViewById(R.id.txtStatusSub)
         txtPin = findViewById(R.id.txtPin)
         txtAddr = findViewById(R.id.txtAddr)
         txtStatus = findViewById(R.id.txtStatus)
@@ -38,6 +38,8 @@ class ReceiverActivity : ThemedActivity() {
             if (Build.VERSION.SDK_INT >= 31) requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 1)
         }
 
+        findViewById<View>(R.id.btnUp).setOnClickListener { finish() }
+        setupFold(findViewById(R.id.foldRestricted), findViewById(R.id.foldRestrictedBody))
         findViewById<MaterialButton>(R.id.btnAccessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
@@ -79,27 +81,31 @@ class ReceiverActivity : ThemedActivity() {
 
     private fun render(s: ReceiverState.State) {
         val on = accessibilityEnabled() && GestureService.instance != null
-        txtService.text = if (on) "✅ 켜짐 – 준비 완료" else "❌ 꺼짐 – 아래 버튼으로 켜주세요"
-        txtService.setTextColor(ContextCompat.getColor(this, if (on) R.color.ok else R.color.bad))
+        // 켜기 전에는 켜는 방법만, 켠 뒤에는 PIN만 보여 줌
+        findViewById<View>(R.id.boxSetup).visibility = if (on) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.boxReady).visibility = if (on) View.VISIBLE else View.GONE
 
         txtPin.text = Prefs.pin(this)
+        txtPin.contentDescription = "PIN " + Prefs.pin(this).toCharArray().joinToString(" ")
         val port = if (s.serverPort > 0) s.serverPort else Protocol.DEFAULT_PORT
-        val ips = Protocol.localIpv4()
-        txtAddr.text = if (ips.isEmpty()) "Wi-Fi에 연결되어 있지 않습니다"
-        else "주소: " + ips.joinToString("  /  ") { "$it:$port" }
+        val ip = Protocol.wifiIpv4()
+        txtAddr.text = if (ip == null) "Wi-Fi에 연결돼 있지 않아요" else "주소 $ip:$port"
 
-        btnBtPerm.visibility = if (btPermOk()) android.view.View.GONE else android.view.View.VISIBLE
+        btnBtPerm.visibility = if (btPermOk()) View.GONE else View.VISIBLE
         txtBt.text = when {
-            !btPermOk() -> "🔵 블루투스: 권한 필요 (아래 버튼)"
-            s.btRunning -> "🔵 블루투스 연결 대기 중 (폰과 페어링 필요)"
-            else -> "🔵 블루투스: 꺼져 있음 (Wi-Fi가 안 되면 블루투스를 켜세요)"
+            !btPermOk() -> "Wi-Fi가 없을 때 쓰려면 권한을 허용해 주세요."
+            s.btRunning -> "페어링한 폰의 연결을 기다리고 있어요."
+            else -> "Wi-Fi가 없을 때 쓰려면 블루투스를 켜 주세요."
         }
 
-        txtStatus.text = when {
-            !on -> "접근성을 켜면 서버가 시작됩니다"
-            !s.serverRunning -> "서버 시작 중…"
-            s.clients == 0 -> "🟡 폰 연결 대기 중"
-            else -> "🟢 폰 ${s.clients}대 연결됨" + if (s.lastEvent.isNotEmpty()) "\n최근: ${s.lastEvent}" else ""
+        val (title, sub, color) = when {
+            !on -> Triple("한 가지만 켜면 돼요", "켜고 나면 폰에 넣을 PIN이 나와요.", R.color.warn)
+            !s.serverRunning -> Triple("준비하고 있어요", "잠시만 기다려 주세요.", R.color.warn)
+            s.clients == 0 -> Triple("폰을 기다리고 있어요", "폰에서 [리모컨]을 고르고 이 태블릿을 눌러 주세요.", R.color.warn)
+            else -> Triple("폰 ${s.clients}대와 연결됐어요", if (s.lastEvent.isNotEmpty()) "최근 동작: ${s.lastEvent}" else "이제 폰으로 넘겨 보세요.", R.color.ok)
         }
+        txtStatus.text = title
+        txtSub.text = sub
+        findViewById<View>(R.id.dotStatus).background.mutate().setTint(ContextCompat.getColor(this, color))
     }
 }

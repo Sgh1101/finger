@@ -32,6 +32,12 @@ object Prefs {
     fun targetType(c: Context) = sp(c).getString("tType", "") ?: ""
     fun targetAddr(c: Context) = sp(c).getString("tAddr", "") ?: ""
     fun targetPin(c: Context) = sp(c).getString("tPin", "") ?: ""
+    fun targetName(c: Context) = sp(c).getString("tName", "") ?: ""
+    fun saveTargetName(c: Context, name: String) = sp(c).edit().putString("tName", name).apply()
+
+    /** 기기마다 마지막으로 맞았던 PIN (다음부터는 누르기만 하면 연결) */
+    fun pinFor(c: Context, key: String) = sp(c).getString("pin:$key", "") ?: ""
+    fun savePinFor(c: Context, key: String, pin: String) = sp(c).edit().putString("pin:$key", pin).apply()
     fun autoReconnect(c: Context) = sp(c).getBoolean("autoRe", false)
     fun setAutoReconnect(c: Context, v: Boolean) = sp(c).edit().putBoolean("autoRe", v).apply()
     fun askedBattery(c: Context) = sp(c).getBoolean("askedBat", false)

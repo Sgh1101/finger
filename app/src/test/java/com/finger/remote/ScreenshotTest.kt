@@ -37,33 +37,46 @@ class ScreenshotTest {
         prep(a)
         val v = a.window.decorView
         v.measure(
-            android.view.View.MeasureSpec.makeMeasureSpec(v.width.coerceAtLeast(780), android.view.View.MeasureSpec.EXACTLY),
-            android.view.View.MeasureSpec.makeMeasureSpec(v.height.coerceAtLeast(1688), android.view.View.MeasureSpec.EXACTLY))
+            android.view.View.MeasureSpec.makeMeasureSpec(v.width, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(v.height, android.view.View.MeasureSpec.EXACTLY))
         v.layout(0, 0, v.measuredWidth, v.measuredHeight)
         val b = Bitmap.createBitmap(v.measuredWidth, v.measuredHeight, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(b))
         File(out, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun mainLightPink() { theme("light", "pink"); shot(MainActivity::class.java, "main_light_pink") }
-    @Test fun mainDarkBlue() { theme("dark", "blue"); shot(MainActivity::class.java, "main_dark_blue") }
-    @Test fun controllerLightGreen() { theme("light", "green"); shot(ControllerActivity::class.java, "controller_connect_light_green") }
-    @Test fun controllerDarkPurple() {
-        theme("dark", "purple")
-        shot(ControllerActivity::class.java, "controller_control_dark_purple") {
-            it.findViewById<android.view.View>(R.id.panelConnect).visibility = android.view.View.GONE
-            it.findViewById<android.view.View>(R.id.panelControl).visibility = android.view.View.VISIBLE
-            it.findViewById<android.widget.TextView>(R.id.txtDevice).text = "● SM-P613 에 연결됨"
-        }
+    private fun connected(a: ControllerActivity, name: String, mode: Int) {
+        a.onConnected(name)
+        a.findViewById<SegmentedGroup>(R.id.modeGroup).select(mode)
+        org.robolectric.shadows.ShadowDialog.getLatestDialog()?.dismiss()
     }
-    @Test fun buttonsLightOrange() {
-        theme("light", "orange")
-        shot(ControllerActivity::class.java, "controller_buttons_light_orange") {
-            it.findViewById<android.view.View>(R.id.panelConnect).visibility = android.view.View.GONE
-            it.findViewById<android.view.View>(R.id.panelControl).visibility = android.view.View.VISIBLE
-            it.findViewById<com.google.android.material.button.MaterialButtonToggleGroup>(R.id.modeGroup).check(R.id.btnModeButtons)
-        }
+
+    @Test fun mainLight() { theme("light", "pink"); shot(MainActivity::class.java, "1_main_light") }
+    @Test fun mainResumeDark() {
+        theme("dark", "blue")
+        val c = ApplicationProvider.getApplicationContext<Context>()
+        Prefs.saveTarget(c, "tcp", "192.168.0.23:47123", "1234"); Prefs.saveTargetName(c, "SM-P613")
+        shot(MainActivity::class.java, "2_main_resume_dark")
     }
-    @Test fun settingsDarkMono() { theme("dark", "mono"); shot(SettingsActivity::class.java, "settings_dark_mono") }
-    @Test fun receiverLightBlue() { theme("light", "blue"); shot(ReceiverActivity::class.java, "receiver_light_blue") }
+    @Test fun connectPad() { theme("light", "pink"); shot(ControllerActivity::class.java, "3_connect_pad") {
+        it.renderPads(listOf(PadDiscovery.Pad("SM-P613", "192.168.0.23", 47123), PadDiscovery.Pad("PC DESKTOP", "192.168.0.5", 47123))) } }
+    @Test fun connectPc() { theme("dark", "pink"); shot(ControllerActivity::class.java, "4_connect_pc") {
+        it.renderPads(listOf(PadDiscovery.Pad("PC DESKTOP", "192.168.0.5", 47123)))
+        it.findViewById<SegmentedGroup>(R.id.targetGroup).select(R.id.btnTargetPc) } }
+    @Test fun connectFail() { theme("light", "pink"); shot(ControllerActivity::class.java, "5_connect_empty_open") {
+        it.findViewById<android.view.View>(R.id.foldManual).performClick() } }
+    @Test fun touch() { theme("dark", "pink"); shot(ControllerActivity::class.java, "6_touch_dark") { connected(it, "SM-P613", R.id.btnModeTouch) } }
+    @Test fun mouse() { theme("light", "blue"); shot(ControllerActivity::class.java, "7_mouse_pc") { connected(it, "PC_DESKTOP", R.id.btnModeMouse) } }
+    @Test fun buttons() { theme("light", "pink"); shot(ControllerActivity::class.java, "8_buttons") { connected(it, "SM-P613", R.id.btnModeButtons) } }
+    @Test fun webtoon() { theme("light", "purple"); shot(ControllerActivity::class.java, "8_webtoon") {
+        connected(it, "SM-P613", R.id.btnModeButtons); it.findViewById<SegmentedGroup>(R.id.profileGroup).select(R.id.btnProfileToon) } }
+    @Test fun settings() { theme("light", "green"); shot(SettingsActivity::class.java, "9_settings") }
+    @Test fun settingsDark() { theme("dark", "orange"); shot(SettingsActivity::class.java, "9_settings_dark") }
+    @Test fun receiverOff() { theme("light", "pink"); shot(ReceiverActivity::class.java, "a_receiver_off") }
+    @Test fun receiverOn() { theme("dark", "pink"); shot(ReceiverActivity::class.java, "a_receiver_on") {
+        it.findViewById<android.view.View>(R.id.boxSetup).visibility = android.view.View.GONE
+        it.findViewById<android.view.View>(R.id.boxReady).visibility = android.view.View.VISIBLE } }
+    @Test @Config(qualifiers = "sw800dp-w800dp-h1280dp-mdpi") fun tabletMain() { theme("light", "pink"); shot(MainActivity::class.java, "t_main") }
+    @Test @Config(qualifiers = "sw320dp-w320dp-h568dp-xhdpi", fontScale = 1.3f) fun smallBigFont() {
+        theme("light", "pink"); shot(ControllerActivity::class.java, "s_buttons") { connected(it, "SM-P613", R.id.btnModeButtons) } }
 }

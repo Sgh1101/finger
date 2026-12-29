@@ -1,320 +1,1054 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- ===== 연결 화면 ===== -->
-    <ScrollView android:id="@+id/panelConnect" android:layout_width="match_parent"
-        android:layout_height="match_parent">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:padding="20dp">
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:id="@+id/panelConnect">
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center_vertical" android:orientation="horizontal">
-                <TextView style="@style/Title" android:layout_width="0dp" android:layout_weight="1"
-                    android:layout_height="wrap_content" android:text="📱 패드에 연결" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnSettings2"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/screen_pad"
+            android:paddingEnd="@dimen/screen_pad"
+            android:paddingTop="8dp"
+            android:paddingBottom="40dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:minHeight="56dp">
+
+                <ImageButton
+                    android:id="@+id/btnUp"
+                    style="@style/IconBtn"
+                    android:contentDescription="뒤로"
+                    android:src="@drawable/ic_back"
+                    android:layout_marginTop="0dp"
+                    android:layout_marginStart="-12dp" />
+
+                <TextView
+                    style="@style/Title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:text="연결할 기기"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:accessibilityHeading="true" />
+
+                <ImageButton
+                    android:id="@+id/btnSettings2"
+                    style="@style/IconBtn"
+                    android:contentDescription="설정"
+                    android:src="@drawable/ic_settings"
+                    android:layout_marginEnd="-12dp" />
+            </LinearLayout>
+
+            <com.finger.remote.SegmentedGroup
+                android:id="@+id/targetGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/seg_bg"
+                android:padding="4dp"
+                android:layout_marginTop="12dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTargetPad"
+                    style="@style/ToggleBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:text="태블릿"
+                    app:icon="@drawable/ic_tablet"
+                    android:layout_weight="1" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTargetPc"
+                    style="@style/ToggleBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:text="컴퓨터"
+                    app:icon="@drawable/ic_computer"
+                    android:layout_weight="1" />
+            </com.finger.remote.SegmentedGroup>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:id="@+id/boxTrying"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/card_bg"
+                android:gravity="center_vertical"
+                android:paddingStart="18dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:visibility="gone"
+                android:accessibilityLiveRegion="polite">
+
+                <ProgressBar
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:indeterminateTint="?attr/colorPrimary" />
+
+                <TextView
+                    android:id="@+id/txtTrying"
+                    style="@style/Sub"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="14dp"
+                    android:textColor="@color/text" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCancelTry"
                     style="@style/TextBtn"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="⚙ 설정" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="취소" />
             </LinearLayout>
 
-            <TextView style="@style/Sub" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="16dp"
-                android:text="같은 Wi-Fi에서 찾은 패드 (탭하면 선택)" />
-            <LinearLayout android:id="@+id/listPads" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:orientation="vertical" />
-            <TextView android:id="@+id/txtSearching" style="@style/Sub" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                android:text="🔎 검색 중… (패드에서 '화면 모드' + 접근성이 켜져 있어야 합니다)" />
+            <TextView
+                android:id="@+id/txtConnMsg"
+                style="@style/Sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textColor="@color/bad"
+                android:visibility="gone"
+                android:accessibilityLiveRegion="polite" />
 
-            <TextView style="@style/Sub" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="20dp"
-                android:text="패드 주소 (자동 검색이 안 되면 패드 화면의 IP:포트 직접 입력)" />
-            <EditText android:id="@+id/editHost" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:hint="예: 192.168.0.23:47123"
-                android:inputType="textUri" android:textColor="@color/text"
-                android:textColorHint="@color/sub" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:id="@+id/tabPad">
 
-            <TextView style="@style/Sub" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                android:text="PIN (패드 화면에 표시된 4자리)" />
-            <EditText android:id="@+id/editPin" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:hint="0000" android:inputType="number"
-                android:maxLength="4" android:textColor="@color/text" android:textColorHint="@color/sub"
-                android:textSize="24sp" />
+                <TextView
+                    style="@style/H2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="같은 Wi-Fi에 있는 태블릿"
+                    android:layout_marginTop="24dp" />
 
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnConnect"
-                style="@style/BigButton" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="20dp"
-                android:text="연결" />
-            <TextView android:id="@+id/txtConnMsg" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="10dp"
-                android:textColor="@color/bad" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/listPads" />
 
-            <!-- 블루투스 마우스: 컴퓨터에 설치 없이 -->
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="24dp" android:background="@drawable/card_bg"
-                android:orientation="vertical" android:padding="16dp">
-                <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="🖱 블루투스 마우스 – 컴퓨터 (설치 없이)" />
-                <TextView style="@style/Sub" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                    android:text="폰이 블루투스 마우스·키보드가 됩니다. 컴퓨터엔 아무것도 설치 안 해도 됩니다.\n\n처음 한 번 (둘 중 하나):\n A) 컴퓨터의 블루투스 설정 화면을 열어 둔 채 → '주변 컴퓨터 찾기' → 컴퓨터 선택\n B) '새 컴퓨터 연결' → 컴퓨터에서 장치 추가 › 이 폰 선택\n ※ 양쪽에 뜨는 페어링 확인(숫자) 창을 꼭 '연결/확인' 눌러야 합니다\n다음부터: '페어링된 컴퓨터 보기'에서 선택" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnHidPair"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp" android:text="새 컴퓨터 연결 (폰 검색 허용)" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnHidScan"
-                    style="@style/OutlineBtn"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="🔍 주변 컴퓨터 찾기 (폰에서 페어링)" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnHidList"
-                    style="@style/OutlineBtn"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="페어링된 컴퓨터 보기" />
-                <TextView android:id="@+id/txtHidCheck" style="@style/Sub" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="12sp" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnHidDiag"
-                    style="@style/TextBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="📋 진단 정보 복사 (안 될 때 보내주세요)" />
-                <LinearLayout android:id="@+id/listHid" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:orientation="vertical" />
-                <TextView android:id="@+id/txtHidStatus" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                    android:textColor="?attr/colorSecondary" />
-                <TextView style="@style/Sub" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="12sp"
-                    android:text="⚠ 이 폰을 전에 컴퓨터와 '폰'으로 페어링한 적 있으면, 컴퓨터에서 그 장치를 제거하고 다시 추가해야 마우스로 인식됩니다." />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:id="@+id/txtSearching"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/card_bg"
+                    android:gravity="center_vertical"
+                    android:padding="18dp">
+
+                    <ProgressBar
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:indeterminateTint="?attr/colorPrimary" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_weight="1"
+                        android:layout_marginStart="14dp">
+
+                        <TextView
+                            style="@style/H2"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="찾고 있어요"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            style="@style/Sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="태블릿에서 이 앱을 열고 [화면]을 골라 접근성을 켜 두세요."
+                            android:layout_marginTop="3dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/foldManual"
+                    style="@style/FoldRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="목록에 안 보이면 주소로 연결"
+                    android:layout_marginTop="24dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/foldManualBody"
+                    android:visibility="gone"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="4dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/card_bg"
+                        android:padding="18dp">
+
+                        <TextView
+                            style="@style/Sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="태블릿 화면에 나온 주소"
+                            android:labelFor="@+id/editHost" />
+
+                        <EditText
+                            android:id="@+id/editHost"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="52dp"
+                            android:hint="예: 192.168.0.23:47123"
+                            android:inputType="textUri"
+                            android:imeOptions="actionNext"
+                            android:textColor="@color/text"
+                            android:textColorHint="@color/sub" />
+
+                        <TextView
+                            style="@style/Sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="PIN 4자리"
+                            android:layout_marginTop="12dp"
+                            android:labelFor="@+id/editPin" />
+
+                        <EditText
+                            android:id="@+id/editPin"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="52dp"
+                            android:hint="0000"
+                            android:inputType="number"
+                            android:imeOptions="actionDone"
+                            android:maxLength="4"
+                            android:textColor="@color/text"
+                            android:textColorHint="@color/sub" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnConnect"
+                            style="@style/PrimaryBtn"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="연결하기"
+                            android:layout_marginTop="16dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/foldBt"
+                    style="@style/FoldRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Wi-Fi가 없으면 블루투스로 연결"
+                    android:layout_marginTop="12dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/foldBtBody"
+                    android:visibility="gone"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="4dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/card_bg"
+                        android:padding="18dp">
+
+                        <TextView
+                            style="@style/Sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="1. 폰과 태블릿의 블루투스를 켜고 서로 페어링해요.\n2. 태블릿 앱에서 블루투스 권한을 허용해요.\n3. 아래에서 태블릿을 골라요." />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBtList"
+                            style="@style/OutlineBtn"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="페어링된 기기 보기"
+                            app:icon="@drawable/ic_bluetooth"
+                            android:layout_marginTop="14dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:id="@+id/listBt" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="24dp" android:background="@drawable/card_bg"
-                android:orientation="vertical" android:padding="16dp">
-                <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="🔵 블루투스로 연결 (Wi-Fi가 안 될 때)" />
-                <TextView style="@style/Sub" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                    android:text="① 폰·패드 블루투스 켜기 → ② 설정 › 연결 › 블루투스에서 두 기기 페어링 → ③ 패드 앱에서 블루투스 권한 허용 → ④ 위에 PIN 입력 후 아래에서 패드 선택" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnBtList"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp" android:text="페어링된 기기 보기" />
-                <LinearLayout android:id="@+id/listBt" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:orientation="vertical" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:id="@+id/tabPc"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/H2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="설치 없이 블루투스로"
+                    android:layout_marginTop="24dp" />
+
+                <TextView
+                    style="@style/Sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="폰이 무선 마우스와 키보드가 돼요."
+                    android:layout_marginTop="4dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/card_bg"
+                    android:padding="18dp">
+
+                    <TextView
+                        style="@style/Sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="컴퓨터의 블루투스 설정 화면을 열어 둔 채로 찾아 주세요. 양쪽에 확인 창이 뜨면 모두 [연결]을 눌러요."
+                        android:textColor="@color/text" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnHidScan"
+                        style="@style/PrimaryBtn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="주변 컴퓨터 찾기"
+                        app:icon="@drawable/ic_search"
+                        android:layout_marginTop="16dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnHidList"
+                        style="@style/OutlineBtn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="전에 연결한 컴퓨터"
+                        android:layout_marginTop="8dp" />
+
+                    <TextView
+                        android:id="@+id/txtHidStatus"
+                        style="@style/Sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:textColor="@color/text"
+                        android:visibility="gone"
+                        android:accessibilityLiveRegion="polite" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:id="@+id/listHid" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/foldHidHelp"
+                    style="@style/FoldRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="컴퓨터를 못 찾거나 연결이 안 돼요"
+                    android:layout_marginTop="12dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/foldHidHelpBody"
+                    android:visibility="gone"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="4dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/card_bg"
+                        android:padding="18dp">
+
+                        <TextView
+                            style="@style/Sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="컴퓨터에서 이 폰을 찾게 할 수도 있어요. 아래를 누른 뒤 컴퓨터의 블루투스 설정 › 장치 추가에서 이 폰을 골라요." />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnHidPair"
+                            style="@style/OutlineBtn"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="컴퓨터에서 이 폰 찾기"
+                            app:icon="@drawable/ic_bluetooth"
+                            android:layout_marginTop="12dp" />
+
+                        <TextView
+                            style="@style/Sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="전에 이 폰을 컴퓨터와 페어링한 적이 있으면, 컴퓨터에서 장치를 제거하고 다시 추가해야 마우스로 인식돼요."
+                            android:layout_marginTop="16dp" />
+
+                        <TextView
+                            android:id="@+id/txtHidCheck"
+                            style="@style/Sub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnHidDiag"
+                            style="@style/TextBtn"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="진단 정보 복사"
+                            app:icon="@drawable/ic_copy"
+                            android:layout_marginStart="-12dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    style="@style/H2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Wi-Fi로 연결"
+                    android:layout_marginTop="28dp" />
+
+                <TextView
+                    style="@style/Sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="컴퓨터에 핑거 리모컨 PC를 깔아 켜 두면 여기에 나와요."
+                    android:layout_marginTop="4dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/listPcs" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
-    <!-- ===== 조작 화면 ===== -->
-    <LinearLayout android:id="@+id/panelControl" android:layout_width="match_parent"
-        android:layout_height="match_parent" android:orientation="vertical"
-        android:padding="12dp" android:visibility="gone">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:id="@+id/panelControl"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone">
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center_vertical" android:orientation="horizontal">
-            <TextView android:id="@+id/txtDevice" android:layout_width="0dp"
-                android:layout_height="wrap_content" android:layout_weight="1"
-                android:textColor="@color/ok" android:textSize="15sp" android:textStyle="bold" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnSettings"
-                style="@style/TextBtn"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="⚙ 설정" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnDisconnect"
-                style="@style/TextBtn"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="연결 해제" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:minHeight="56dp">
+
+            <ImageButton
+                android:id="@+id/btnUp2"
+                style="@style/IconBtn"
+                android:contentDescription="뒤로"
+                android:src="@drawable/ic_back"
+                android:layout_marginStart="-8dp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp">
+
+                <TextView
+                    android:id="@+id/txtDevice"
+                    style="@style/H2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/txtLink"
+                    style="@style/Sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:accessibilityLiveRegion="polite" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                style="@style/IconBtn"
+                android:contentDescription="설정"
+                android:src="@drawable/ic_settings" />
+
+            <ImageButton
+                android:id="@+id/btnDisconnect"
+                style="@style/IconBtn"
+                android:contentDescription="연결 끊기"
+                android:src="@drawable/ic_power"
+                android:layout_marginEnd="-8dp" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/modeGroup"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            app:checkedButton="@+id/btnModeTouch" app:selectionRequired="true"
-            app:singleSelection="true">
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnModeTouch"
-                style="@style/ToggleBtn"
-                android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="👆 터치" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnModeMouse"
-                style="@style/ToggleBtn"
-                android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="🖱 마우스" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnModeButtons"
-                style="@style/ToggleBtn"
-                android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="🔘 버튼" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <com.finger.remote.SegmentedGroup
+            android:id="@+id/modeGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/seg_bg"
+            android:padding="4dp"
+            android:layout_marginTop="8dp">
 
-        <!-- 콘텐츠 종류: 다음/이전이 어떻게 동작할지 -->
-        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/profileGroup"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" app:selectionRequired="true" app:singleSelection="true">
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnProfileVideo"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModeTouch"
                 style="@style/ToggleBtn"
-                android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="🎬 영상 (릴스·쇼츠)" android:textSize="12sp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnProfileToon"
-                style="@style/ToggleBtn"
-                android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="📖 웹툰 (한 화면씩)" android:textSize="12sp" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="터치"
+                app:icon="@drawable/ic_touch"
+                android:layout_weight="1" />
 
-        <!-- 터치 모드 -->
-        <FrameLayout android:id="@+id/touchContainer" android:layout_width="match_parent"
-            android:layout_height="0dp" android:layout_marginTop="10dp" android:layout_weight="1"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModeMouse"
+                style="@style/ToggleBtn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="마우스"
+                app:icon="@drawable/ic_mouse"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModeButtons"
+                style="@style/ToggleBtn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="버튼"
+                app:icon="@drawable/ic_buttons"
+                android:layout_weight="1" />
+        </com.finger.remote.SegmentedGroup>
+
+        <com.finger.remote.SegmentedGroup
+            android:id="@+id/profileGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/seg_bg"
+            android:padding="4dp"
+            android:layout_marginTop="8dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnProfileVideo"
+                style="@style/ToggleBtn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="릴스 · 쇼츠"
+                app:icon="@drawable/ic_video"
+                android:layout_weight="1"
+                android:minHeight="40dp"
+                android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnProfileToon"
+                style="@style/ToggleBtn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="웹툰 · 긴 글"
+                app:icon="@drawable/ic_book"
+                android:layout_weight="1"
+                android:minHeight="40dp"
+                android:textSize="14sp" />
+        </com.finger.remote.SegmentedGroup>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:id="@+id/touchContainer"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
             android:background="@drawable/pad_bg">
-            <TextView style="@style/Sub" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_gravity="center"
-                android:gravity="center" android:alpha="0.6"
-                android:text="여기를 패드 화면이라고 생각하고 터치하세요\n\n↑ 위로 쓸기 = 다음 영상\n↓ 아래로 쓸기 = 이전 영상\n탭 = 일시정지 · 두 번 탭 = 좋아요\n길게 누르기 = 길게 누르기(2배속 등)" />
-            <com.finger.remote.TouchPadView android:id="@+id/touchPad"
-                android:layout_width="match_parent" android:layout_height="match_parent" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:id="@+id/hintTouch"
+                android:layout_gravity="center"
+                android:gravity="center_horizontal"
+                android:padding="16dp">
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_touch"
+                    app:tint="@color/sub" />
+
+                <TextView
+                    style="@style/Sub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="위로 쓸면 다음, 아래로 쓸면 이전\n한 번 누르면 정지\n두 번 누르면 좋아요"
+                    android:layout_marginTop="14dp"
+                    android:textSize="15sp"
+                    android:lineSpacingExtra="7dp"
+                    android:gravity="center" />
+            </LinearLayout>
+
+            <com.finger.remote.TouchPadView
+                android:id="@+id/touchPad"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="터치 영역" />
         </FrameLayout>
 
-        <!-- 마우스 모드 -->
-        <LinearLayout android:id="@+id/mouseContainer" android:layout_width="match_parent"
-            android:layout_height="0dp" android:layout_marginTop="10dp" android:layout_weight="1"
-            android:orientation="vertical" android:visibility="gone">
-            <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
-                android:layout_weight="1" android:background="@drawable/pad_bg">
-                <TextView style="@style/Sub" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_gravity="center"
-                    android:gravity="center" android:alpha="0.6"
-                    android:text="노트북 터치패드처럼 쓰세요\n\n한 손가락 이동 = 커서 이동\n탭 = 클릭 · 두 번 탭 = 더블클릭\n길게 누르기 = 길게 클릭\n두 손가락 쓸기 = 스크롤 · 두 손가락 탭 = 우클릭" />
-                <com.finger.remote.MousePadView android:id="@+id/mousePad"
-                    android:layout_width="match_parent" android:layout_height="match_parent" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:orientation="vertical"
+            android:id="@+id/mouseContainer"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/pad_bg">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/hintMouse"
+                    android:layout_gravity="center"
+                    android:gravity="center_horizontal"
+                    android:padding="16dp">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_mouse"
+                        app:tint="@color/sub" />
+
+                    <TextView
+                        style="@style/Sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="한 손가락으로 커서를 움직여요\n누르면 클릭, 두 손가락으로 누르면 우클릭\n두 손가락으로 쓸면 스크롤"
+                        android:layout_marginTop="14dp"
+                        android:textSize="15sp"
+                        android:lineSpacingExtra="7dp"
+                        android:gravity="center" />
+                </LinearLayout>
+
+                <com.finger.remote.MousePadView
+                    android:id="@+id/mousePad"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="마우스 영역" />
             </FrameLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:orientation="horizontal">
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnClick"
-                    style="@style/BigButton" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp" android:layout_weight="1" android:minHeight="60dp"
-                    android:text="클릭" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnRClick"
-                    style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp" android:layout_marginEnd="4dp" android:layout_weight="1"
-                    android:minHeight="60dp" android:text="우클릭" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnDClick"
-                    style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp" android:layout_marginEnd="4dp" android:layout_weight="1"
-                    android:minHeight="60dp" android:text="더블" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnCenter"
-                    style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp" android:layout_weight="1" android:minHeight="60dp"
-                    android:text="⊕" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="8dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnClick"
+                    style="@style/BigButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:text="클릭"
+                    android:layout_weight="2"
+                    android:minHeight="64dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRClick"
+                    style="@style/BigButton.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:text="우클릭"
+                    android:layout_weight="1.4"
+                    android:minHeight="64dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:textSize="15sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDClick"
+                    style="@style/BigButton.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:text="더블"
+                    android:layout_weight="1"
+                    android:minHeight="64dp"
+                    android:layout_marginStart="8dp"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:textSize="15sp" />
             </LinearLayout>
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnKeyboard"
-                style="@style/OutlineBtn"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="⌨ 컴퓨터에 글자 입력" android:visibility="gone" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center_vertical" android:orientation="horizontal">
-                <TextView android:id="@+id/txtSens" style="@style/Sub" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="속도" />
-                <SeekBar android:id="@+id/seekSens" android:layout_width="0dp"
-                    android:layout_height="wrap_content" android:layout_weight="1" android:max="25" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="4dp">
+
+                <TextView
+                    android:id="@+id/txtSens"
+                    style="@style/Sub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="속도" />
+
+                <SeekBar
+                    android:id="@+id/seekSens"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:contentDescription="커서 속도"
+                    android:layout_height="48dp"
+                    android:max="25" />
+
+                <ImageButton
+                    android:id="@+id/btnCenter"
+                    style="@style/IconBtn"
+                    android:contentDescription="커서를 가운데로"
+                    android:src="@drawable/ic_center" />
+
+                <ImageButton
+                    android:id="@+id/btnKeyboard"
+                    style="@style/IconBtn"
+                    android:contentDescription="컴퓨터에 글자 입력"
+                    android:src="@drawable/ic_keyboard"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 버튼 모드 -->
-        <ScrollView android:id="@+id/buttonContainer" android:layout_width="match_parent"
-            android:layout_height="0dp" android:layout_marginTop="10dp" android:layout_weight="1"
-            android:visibility="gone">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:id="@+id/buttonContainer"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
+            android:visibility="gone"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="vertical">
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnNext"
-                    style="@style/BigButton" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:minHeight="150dp"
-                    android:text="⬆  다음 영상" android:textSize="24sp" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnPrev"
-                    style="@style/BigButton.Secondary" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="8dp"
-                    android:text="⬇  이전 영상" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp" android:orientation="horizontal">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnLike"
-                        style="@style/BigButton.Secondary" android:layout_width="0dp"
-                        android:layout_height="wrap_content" android:layout_marginEnd="4dp"
-                        android:layout_weight="1" android:text="❤ 좋아요" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnPause"
-                        style="@style/BigButton.Secondary" android:layout_width="0dp"
-                        android:layout_height="wrap_content" android:layout_marginStart="4dp"
-                        android:layout_weight="1" android:text="⏯ 정지/재생" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPrev"
+                    style="@style/BigButton.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="이전 영상"
+                    app:icon="@drawable/ic_down" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNext"
+                    style="@style/BigButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="다음 영상"
+                    app:icon="@drawable/ic_up"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="168dp"
+                    android:textSize="24sp"
+                    app:iconSize="30dp" />
+
+                <LinearLayout
+                    android:baselineAligned="false"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="8dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLike"
+                        android:maxLines="1"
+                        android:paddingLeft="8dp"
+                        android:paddingRight="8dp"
+                        style="@style/BigButton.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="좋아요"
+                        app:icon="@drawable/ic_heart"
+                        android:layout_weight="1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPause"
+                        android:maxLines="1"
+                        android:paddingLeft="8dp"
+                        android:paddingRight="8dp"
+                        style="@style/BigButton.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="정지 · 재생"
+                        app:icon="@drawable/ic_playpause"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp" />
                 </LinearLayout>
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:background="@drawable/card_bg"
-                    android:orientation="vertical" android:padding="14dp">
-                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swAuto"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:text="⏱ 자동 넘기기" android:textColor="@color/text" android:textSize="16sp" />
-                    <TextView android:id="@+id/txtAuto" style="@style/Sub"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <SeekBar android:id="@+id/seekAuto" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:max="57" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/cardAuto"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/card_bg"
+                    android:padding="16dp">
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swAuto"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="자동으로 넘기기"
+                        android:textColor="@color/text"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/txtAuto"
+                        style="@style/Sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <SeekBar
+                        android:id="@+id/seekAuto"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:max="57" />
                 </LinearLayout>
 
-                <!-- 웹툰 자동 스크롤 -->
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" android:background="@drawable/card_bg"
-                    android:orientation="vertical" android:padding="14dp">
-                    <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swToonAuto"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:text="📖 웹툰 자동 스크롤" android:textColor="@color/text" android:textSize="16sp" />
-                    <TextView android:id="@+id/txtToonSpeed" style="@style/Sub"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                    <SeekBar android:id="@+id/seekToonSpeed" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:max="48" />
-                    <TextView style="@style/Sub" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="12sp"
-                        android:text="패드 화면을 손으로 만지면 자동 스크롤이 멈춥니다" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/cardToon"
+                    android:visibility="gone"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/card_bg"
+                    android:padding="16dp">
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swToonAuto"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="자동으로 내리기"
+                        android:textColor="@color/text"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/txtToonSpeed"
+                        style="@style/Sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <SeekBar
+                        android:id="@+id/seekToonSpeed"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:max="48" />
+
+                    <TextView
+                        style="@style/Sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="태블릿을 손으로 만지면 멈춰요."
+                        android:textSize="13sp" />
                 </LinearLayout>
 
-                <!-- 시스템 / 볼륨 -->
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" android:background="@drawable/card_bg"
-                    android:orientation="vertical" android:padding="10dp">
-                    <TextView style="@style/Title" android:textSize="15sp" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="패드 시스템" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnVolDown" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔉 볼륨−" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnMute" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔇 음소거" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnVolUp" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔊 볼륨+" />
-                    </LinearLayout>
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnHome2" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🏠 홈" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnRecents" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="▣ 최근 앱" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnNotif" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔔 알림" />
-                    </LinearLayout>
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnQs" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="⚙ 빠른설정" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnLock" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="🔒 잠금" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnShot" style="@style/BigButton.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="56dp" android:textSize="15sp" android:layout_weight="1" android:layout_margin="3dp" android:text="📸 캡처" />
-                    </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/card_bg"
+                    android:padding="16dp">
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swVolume"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="폰 볼륨키로 조작하기"
+                        android:textColor="@color/text"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        style="@style/Sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="화면을 안 보고도 볼륨키로 넘겨요. 볼륨키가 할 일은 설정에서 바꿔요."
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/H2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="기기 조작"
+                    android:layout_marginTop="24dp"
+                    android:textSize="15sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="10dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRecents"
+                        style="@style/TileBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="최근 앱"
+                        app:icon="@drawable/ic_recents"
+                        android:layout_weight="1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnNotif"
+                        style="@style/TileBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="알림"
+                        app:icon="@drawable/ic_bell"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnQs"
+                        style="@style/TileBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="빠른 설정"
+                        app:icon="@drawable/ic_quick"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="8dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnMute"
+                        style="@style/TileBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="음소거"
+                        app:icon="@drawable/ic_mute"
+                        android:layout_weight="1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnShot"
+                        style="@style/TileBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="캡처"
+                        app:icon="@drawable/ic_capture"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLock"
+                        style="@style/TileBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="잠금"
+                        app:icon="@drawable/ic_lock"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:gravity="center_vertical"
-            android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnBack"
-                style="@style/OutlineBtn"
-                android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="◀" android:textSize="18sp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnHome"
-                style="@style/OutlineBtn"
-                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp"
-                android:layout_weight="1" android:text="🏠" android:textSize="18sp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnVolDownBar"
-                style="@style/OutlineBtn"
-                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp"
-                android:layout_weight="1" android:text="🔉" android:textSize="18sp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnVolUpBar"
-                style="@style/OutlineBtn"
-                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp"
-                android:layout_weight="1" android:text="🔊" android:textSize="18sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="12dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBack"
+                style="@style/TileBtn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="뒤로"
+                app:icon="@drawable/ic_back"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHome"
+                style="@style/TileBtn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="홈"
+                app:icon="@drawable/ic_home"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVolDownBar"
+                style="@style/TileBtn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="볼륨 작게"
+                app:icon="@drawable/ic_vol_down"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVolUpBar"
+                style="@style/TileBtn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="볼륨 크게"
+                app:icon="@drawable/ic_vol_up"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp" />
         </LinearLayout>
-        <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swVolume"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="폰 볼륨키 사용 (기능은 설정에서: 넘기기 / 패드 볼륨)" android:textColor="@color/sub" android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

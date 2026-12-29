@@ -78,7 +78,7 @@ class WatchActivity : Activity(), MessageClient.OnMessageReceivedListener {
     }
 
     private fun sendToPhone(path: String, text: String) =
-        PhoneLink.send(this, path, text) { runOnUiThread { txtStatus.text = "⚠ 폰과 연결 안 됨" } }
+        PhoneLink.send(this, path, text) { runOnUiThread { txtStatus.text = "폰과 끊겼어요" } }
 
     /** Wear OS 손목 제스처 / 접근성 제스처가 보내는 키 */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
@@ -95,16 +95,16 @@ class WatchActivity : Activity(), MessageClient.OnMessageReceivedListener {
         runOnUiThread {
             when {
                 msg.startsWith("CONNECTED") -> {
-                    txtStatus.text = "● " + msg.removePrefix("CONNECTED").trim().ifEmpty { "패드" }
-                    txtStatus.setTextColor(0xFF3DDC84.toInt())
+                    txtStatus.text = msg.removePrefix("CONNECTED").trim().ifEmpty { "연결됨" }
+                    txtStatus.setTextColor(0xFF4ADE93.toInt())
                 }
                 msg.startsWith("RECONNECTING") -> {
-                    txtStatus.text = "⟳ 재연결 중…"
+                    txtStatus.text = "다시 연결 중"
                     txtStatus.setTextColor(0xFFFFC107.toInt())
                 }
                 else -> {
-                    txtStatus.text = "⚠ 폰 앱에서 패드에 먼저 연결하세요"
-                    txtStatus.setTextColor(0xFFFF5252.toInt())
+                    txtStatus.text = "폰에서 먼저 연결해요"
+                    txtStatus.setTextColor(0xFFFF858A.toInt())
                 }
             }
         }
@@ -115,7 +115,7 @@ class WatchActivity : Activity(), MessageClient.OnMessageReceivedListener {
         Wearable.getMessageClient(this).addListener(this)
         sendToPhone(PhoneLink.PATH_HELLO, "")
         root.requestFocus() // 베젤 입력 받기
-        gestureBtn.text = if (GestureWatchService.running) "✋ 켜짐" else "✋ 꺼짐"
+        gestureBtn.text = if (GestureWatchService.running) "손동작 켜짐" else "손동작 꺼짐"
     }
 
     override fun onPause() {

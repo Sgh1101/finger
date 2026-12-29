@@ -1,15 +1,26 @@
 <resources>
-    <!-- 다크 모드 -->
-    <color name="bg">#0D0D12</color>
-    <color name="surface">#17171E</color>
-    <color name="pad">#1E1E27</color>
-    <color name="stroke">#2A2A35</color>
-    <color name="text">#F3F3F8</color>
-    <color name="sub">#9A9AA8</color>
-    <color name="btn2">#262630</color>
-    <color name="ok">#3DDC84</color>
-    <color name="bad">#FF6369</color>
+    <!-- 다크: 포인트 색은 밝게, 그 위 글자는 어둡게 -->
+    <color name="bg">#0E0E12</color>
+    <color name="surface">#1A1A20</color>
+    <color name="pad">#1F1F27</color>
+    <color name="stroke">#2C2C35</color>
+    <color name="text">#F3F3F7</color>
+    <color name="sub">#A5A5B2</color>
+    <color name="seg_on">#3A3A46</color>
+    <color name="btn2">#2A2A33</color>
+    <color name="ok">#4ADE93</color>
+    <color name="warn">#FFC24B</color>
+    <color name="bad">#FF858A</color>
+    <color name="pink">#FF7D9E</color>
+    <color name="blue">#86B2FF</color>
+    <color name="green">#45D6A0</color>
+    <color name="purple">#BBA0FF</color>
+    <color name="orange">#FF9A5C</color>
     <color name="mono">#EDEDF2</color>
-    <color name="mono2">#9A9AA8</color>
-    <color name="mono_on">#15151C</color>
+    <color name="pink_on">#3A0214</color>
+    <color name="blue_on">#04204F</color>
+    <color name="green_on">#00301F</color>
+    <color name="purple_on">#230A57</color>
+    <color name="orange_on">#3B1400</color>
+    <color name="mono_on">#17171C</color>
 </resources>
