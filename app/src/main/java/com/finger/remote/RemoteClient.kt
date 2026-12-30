@@ -73,14 +73,14 @@ class RemoteClient(private val listener: Listener) {
                 val resp = r.readLine()
                 if (resp == null || !resp.startsWith("OK")) {
                     c.closer.close()
-                    post { listener.onDisconnected(if (resp == "DENY") "PIN이 틀렸습니다" else "패드 응답 없음") }
+                    post { listener.onDisconnected(if (resp == "DENY") "PIN이 달라요" else "태블릿이 응답하지 않아요") }
                     return@Thread
                 }
                 conn = c.closer
                 writer = w
                 connected = true
                 val parts = resp.split(" ")
-                val name = parts.getOrElse(1) { "패드" }.replace('_', ' ')
+                val name = parts.getOrElse(1) { "태블릿" }.replace('_', ' ')
                 padVersion = parts.getOrNull(2)?.removePrefix("V")?.toIntOrNull() ?: 0
                 post {
                     listener.onConnected(name)
@@ -90,9 +90,9 @@ class RemoteClient(private val listener: Listener) {
                     val line = r.readLine() ?: break // 끊김 감지
                     if (line.startsWith("FAIL")) post { listener.onPadMessage(line.removePrefix("FAIL").trim()) }
                 }
-                if (connected) dropped("패드와 연결이 끊어졌습니다")
+                if (connected) dropped("연결이 끊겼어요")
             } catch (e: Exception) {
-                if (connected) dropped("연결 끊김: ${e.message ?: ""}")
+                if (connected) dropped("연결이 끊겼어요")
                 else {
                     runCatching { c?.closer?.close() }
                     post { listener.onDisconnected(explain(e)) }
@@ -106,13 +106,13 @@ class RemoteClient(private val listener: Listener) {
         val m = e.message ?: e.javaClass.simpleName
         return when {
             m.contains("EHOSTUNREACH") || m.contains("No route", true) || m.contains("timed out", true) ->
-                "패드에 닿을 수 없습니다.\n• 공유기의 'AP 격리/기기 간 통신 차단' 또는 게스트 Wi-Fi일 가능성이 큽니다.\n• 아래 '블루투스로 연결'을 쓰거나, 폰 핫스팟에 패드를 연결해 보세요.\n($m)"
+                "기기에 닿지 않아요. 두 기기가 같은 Wi-Fi인지 확인하고, 게스트 Wi-Fi라면 폰 핫스팟이나 블루투스로 연결해 보세요."
             m.contains("ECONNREFUSED") || m.contains("refused", true) ->
-                "패드가 연결을 거부했습니다. 패드의 접근성 권한이 켜져 있는지 확인하세요.\n($m)"
-            e is SecurityException -> "블루투스 권한이 필요합니다"
+                "기기가 준비되지 않았어요. 태블릿은 접근성이 켜져 있는지, 컴퓨터는 프로그램이 켜져 있는지 확인해 주세요."
+            e is SecurityException -> "블루투스 권한이 필요해요"
             m.contains("read failed", true) || m.contains("socket might closed", true) ->
-                "블루투스 연결 실패: 패드에서 앱 접근성이 켜져 있고 블루투스가 켜져 있는지, 두 기기가 페어링되어 있는지 확인하세요."
-            else -> "연결 실패: $m"
+                "태블릿의 접근성과 블루투스가 켜져 있는지, 두 기기가 페어링돼 있는지 확인해 주세요."
+            else -> "연결하지 못했어요 ($m)"
         }
     }
 
@@ -128,7 +128,7 @@ class RemoteClient(private val listener: Listener) {
         val w = writer ?: return
         io.execute {
             w.println(cmd)
-            if (w.checkError() && connected) dropped("전송 실패 – 연결이 끊어졌습니다")
+            if (w.checkError() && connected) dropped("연결이 끊겼어요")
         }
     }
 

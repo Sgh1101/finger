@@ -76,6 +76,12 @@ object RemoteHub : RemoteClient.Listener, HidMouse.Events {
         dial()
     }
 
+    /** 첫 화면의 '이어서 연결': 마지막 기기에 다시 연결 */
+    fun resume() {
+        if (connected || Prefs.targetType(app).isEmpty()) return
+        start()
+    }
+
     /** 사용자가 직접 끊을 때만 호출 → 자동 재연결 중지 */
     fun stop() {
         Prefs.setAutoReconnect(app, false)
@@ -136,7 +142,9 @@ object RemoteHub : RemoteClient.Listener, HidMouse.Events {
 
     // ---------- RemoteClient 콜백 ----------
     override fun onConnected(deviceName: String) {
+        if (!Prefs.autoReconnect(app)) { client.disconnect(silent = true); return } // 연결되기 직전에 취소한 경우
         this.deviceName = deviceName
+        Prefs.saveTargetName(app, deviceName)
         reconnecting = false
         attempts = 0
         startKeepAlive()
@@ -199,8 +207,8 @@ object RemoteHub : RemoteClient.Listener, HidMouse.Events {
     }
 
     fun statusText(): String = when {
-        connected -> "${deviceName ?: "패드"} 연결됨"
-        reconnecting -> "재연결 중… (${attempts}번째 시도)"
+        connected -> "${prettyName(deviceName ?: "태블릿")} 연결됨"
+        reconnecting -> "다시 연결하는 중 (${attempts}번째)"
         else -> "연결 안 됨"
     }
 

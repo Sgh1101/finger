@@ -49,21 +49,21 @@ class SettingsActivity : Activity() {
             })
         }
 
-        label("✋ 손동작", 16f)
+        label("손동작", 16f)
         mainSwitch = switch("손동작 사용", GestureWatchService.running) { on ->
             if (on) GestureWatchService.start(this) else GestureWatchService.stop(this)
         }
-        label("화면이 꺼져 있어도 동작\n(배터리 사용 늘어남)", 10f, Color.GRAY)
+        label("화면이 꺼져 있어도 돼요\n(배터리를 더 써요)", 12f, Color.LTGRAY)
         switch("두 번 집기 → 다음", WatchPrefs.pinch(this)) { WatchPrefs.setPinch(this, it) }
         seek("집기 민감도", WatchPrefs.pinchSens(this)) { WatchPrefs.setPinchSens(this, it) }
         switch("손목 튕기기 → 다음/이전", WatchPrefs.flick(this)) { WatchPrefs.setFlick(this, it) }
         seek("손목 민감도", WatchPrefs.flickSens(this)) { WatchPrefs.setFlickSens(this, it) }
         switch("손목 방향 반대로", WatchPrefs.invert(this)) { WatchPrefs.setInvert(this, it) }
 
-        label("— 테스트 —", 12f, Color.GRAY)
+        label("연습해 보기", 12f, Color.LTGRAY)
         meterText = label("", 11f, Color.LTGRAY)
-        detectText = label("손동작을 해보세요", 14f, Color.parseColor("#FF3D6E"))
-        label("두 번 집기: 검지와 엄지를\n'톡톡' 빠르게 두 번 맞대기\n\n손목 튕기기: 손목을 바깥쪽\n(또는 안쪽)으로 빠르게 돌렸다 복귀", 10f, Color.GRAY)
+        detectText = label("손동작을 해 보세요", 14f, Color.parseColor("#FF7D9E"))
+        label("두 번 집기: 검지와 엄지를\n'톡톡' 빠르게 두 번 맞대기\n\n손목 튕기기: 손목을 바깥쪽\n(또는 안쪽)으로 빠르게 돌렸다 복귀", 12f, Color.LTGRAY)
         col.addView(Button(this).apply { text = "닫기"; setOnClickListener { finish() } })
 
         setContentView(ScrollView(this).apply { addView(col); setBackgroundColor(Color.BLACK) })
@@ -78,15 +78,15 @@ class SettingsActivity : Activity() {
         GestureWatchService.detected = { g ->
             main.post {
                 detectText.text = when (g) {
-                    GestureEngine.Gesture.DOUBLE_PINCH -> "✅ 두 번 집기 → 다음"
-                    GestureEngine.Gesture.FLICK_OUT -> "✅ 손목 바깥 → 다음"
-                    GestureEngine.Gesture.FLICK_IN -> "✅ 손목 안쪽 → 이전"
+                    GestureEngine.Gesture.DOUBLE_PINCH -> "두 번 집기 → 다음"
+                    GestureEngine.Gesture.FLICK_OUT -> "손목 바깥 → 다음"
+                    GestureEngine.Gesture.FLICK_IN -> "손목 안쪽 → 이전"
                 }
                 main.removeCallbacksAndMessages("clr")
-                main.postDelayed({ detectText.text = "손동작을 해보세요" }, 1500)
+                main.postDelayed({ detectText.text = "손동작을 해 보세요" }, 1500)
             }
         }
-        if (!GestureWatchService.running) meterText.text = "손동작 사용을 켜면 표시됩니다"
+        if (!GestureWatchService.running) meterText.text = "손동작을 켜면 보여요"
     }
 
     override fun onPause() {

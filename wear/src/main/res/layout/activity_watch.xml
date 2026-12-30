@@ -8,52 +8,61 @@
     android:focusableInTouchMode="true"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="22dp">
+    android:padding="8dp">
 
     <TextView
         android:id="@+id/txtStatus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:text="폰 확인 중…"
-        android:textColor="#AAAAAA"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:maxWidth="120dp"
+        android:text="폰 확인 중"
+        android:textColor="#B4B4BE"
         android:textSize="12sp" />
 
     <Button
         android:id="@+id/btnNext"
-        android:layout_width="96dp"
-        android:layout_height="96dp"
-        android:layout_marginTop="6dp"
+        android:layout_width="86dp"
+        android:layout_height="86dp"
+        android:layout_marginTop="4dp"
         android:background="@drawable/round_btn"
-        android:text="⬆\n다음"
+        android:drawableTop="@drawable/ic_up"
+        android:drawablePadding="0dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="8dp"
+        android:text="다음"
         android:textColor="#FFFFFF"
-        android:textSize="17sp" />
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal">
 
-        <Button android:id="@+id/btnPrev" android:layout_width="46dp" android:layout_height="46dp"
-            android:background="@drawable/small_btn" android:text="⬇" android:textColor="#FFFFFF"
-            android:textSize="16sp" />
-        <Button android:id="@+id/btnLike" android:layout_width="46dp" android:layout_height="46dp"
-            android:layout_marginStart="8dp" android:background="@drawable/small_btn" android:text="❤"
-            android:textColor="#FF3D6E" android:textSize="16sp" />
-        <Button android:id="@+id/btnPause" android:layout_width="46dp" android:layout_height="46dp"
-            android:layout_marginStart="8dp" android:background="@drawable/small_btn" android:text="⏯"
-            android:textColor="#FFFFFF" android:textSize="16sp" />
+        <ImageButton android:id="@+id/btnPrev" android:layout_width="48dp" android:layout_height="48dp"
+            android:background="@drawable/small_btn" android:contentDescription="이전" android:src="@drawable/ic_down" />
+        <ImageButton android:id="@+id/btnLike" android:layout_width="48dp" android:layout_height="48dp"
+            android:layout_marginStart="8dp" android:background="@drawable/small_btn" android:contentDescription="좋아요"
+            android:src="@drawable/ic_heart" android:tint="#FF7D9E" />
+        <ImageButton android:id="@+id/btnPause" android:layout_width="48dp" android:layout_height="48dp"
+            android:layout_marginStart="8dp" android:background="@drawable/small_btn" android:contentDescription="정지 · 재생"
+            android:src="@drawable/ic_playpause" />
     </LinearLayout>
 
     <Button
         android:id="@+id/btnSettings"
         android:layout_width="wrap_content"
-        android:layout_height="34dp"
-        android:layout_marginTop="4dp"
+        android:layout_height="36dp"
         android:background="@android:color/transparent"
-        android:minWidth="0dp"
-        android:text="✋ 꺼짐"
-        android:textColor="#AAAAAA"
+        android:drawableStart="@drawable/ic_hand_small"
+        android:drawablePadding="4dp"
+        android:minWidth="48dp"
+        android:padding="0dp"
+        android:text="꺼짐"
+        android:textColor="#B4B4BE"
         android:textSize="12sp" />
 </LinearLayout>

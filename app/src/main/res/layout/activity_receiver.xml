@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -8,72 +9,245 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingStart="@dimen/screen_pad"
+        android:paddingEnd="@dimen/screen_pad"
+        android:paddingTop="8dp"
+        android:paddingBottom="40dp">
 
-        <TextView style="@style/Title" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:text="📲 화면 (패드) 모드" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:minHeight="56dp">
 
-        <!-- 1단계: 접근성 -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:background="@drawable/card_bg"
-            android:orientation="vertical" android:padding="16dp">
-            <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="1. 접근성 권한 켜기" />
-            <TextView android:id="@+id/txtService" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                android:textSize="16sp" android:textStyle="bold" />
-            <TextView style="@style/Sub" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                android:text="설정 → 접근성 → 설치된 앱 → '핑거 리모컨 (패드 제어)' 켜기.\n다른 앱(릴스/쇼츠/틱톡) 위에서 스와이프를 대신 실행하려면 이 권한이 꼭 필요합니다." />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnAccessibility"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="10dp" android:text="접근성 설정 열기" />
-            <TextView style="@style/Sub" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="10dp"
-                android:text="⚠ '제한된 설정'이라며 켜지지 않으면 (Android 13 이상):\n① 위 버튼 → 핑거 리모컨 스위치를 한 번 눌러 '제한된 설정' 창을 띄우고 확인\n② 아래 '앱 정보 열기' → 오른쪽 위 ⋮ → '제한된 설정 허용'\n③ 다시 위 버튼 → 스위치 켜기\n※ ⋮ 메뉴는 ①을 한 번 해야 나타납니다" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnAppInfo"
-                style="@style/OutlineBtn"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="6dp" android:text="앱 정보 열기" />
+            <ImageButton
+                android:id="@+id/btnUp"
+                style="@style/IconBtn"
+                android:contentDescription="뒤로"
+                android:src="@drawable/ic_back"
+                android:layout_marginTop="0dp"
+                android:layout_marginStart="-12dp" />
+
+            <TextView
+                style="@style/Title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="화면으로 쓰기"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:accessibilityHeading="true" />
         </LinearLayout>
 
-        <!-- 2단계: PIN / 주소 -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:background="@drawable/card_bg"
-            android:orientation="vertical" android:padding="16dp">
-            <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="2. 폰에서 이 PIN 입력" />
-            <TextView android:id="@+id/txtPin" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:gravity="center"
-                android:letterSpacing="0.3" android:textColor="?attr/colorPrimary"
-                android:textSize="56sp" android:textStyle="bold" />
-            <TextView android:id="@+id/txtAddr" style="@style/Sub" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:gravity="center" android:textSize="15sp" />
-            <TextView android:id="@+id/txtBt" style="@style/Sub" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                android:gravity="center" android:textSize="15sp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnBtPerm"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="6dp" android:text="블루투스 연결 허용"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical">
+
+            <View
+                android:id="@+id/dotStatus"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:background="@drawable/dot" />
+
+            <TextView
+                android:id="@+id/txtStatus"
+                style="@style/H2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:accessibilityLiveRegion="polite" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/txtStatusSub"
+            style="@style/Sub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:id="@+id/boxSetup">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/card_bg"
+                android:padding="20dp">
+
+                <TextView
+                    style="@style/Title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="접근성을 켜 주세요"
+                    android:textSize="20sp" />
+
+                <TextView
+                    style="@style/Sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="폰에서 보낸 터치를 이 화면에 대신 눌러 주려면 필요해요. 화면 내용은 읽지 않아요."
+                    android:layout_marginTop="6dp" />
+
+                <TextView
+                    style="@style/Sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="설치된 앱 › 핑거 리모컨 (패드 제어) › 사용"
+                    android:layout_marginTop="14dp"
+                    android:textColor="@color/text"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAccessibility"
+                    style="@style/PrimaryBtn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="접근성 설정 열기"
+                    android:layout_marginTop="18dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/foldRestricted"
+                style="@style/FoldRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="'제한된 설정'이라며 안 켜져요"
+                android:layout_marginTop="12dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:id="@+id/foldRestrictedBody"
+                android:visibility="gone"
+                android:paddingTop="12dp"
+                android:paddingBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/card_bg"
+                    android:padding="18dp">
+
+                    <TextView
+                        style="@style/Sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="1. 접근성에서 핑거 리모컨 스위치를 한 번 눌러 안내 창을 띄우고 닫아요.\n2. 아래 [앱 정보 열기] › 오른쪽 위 점 세 개 › 제한된 설정 허용을 눌러요.\n3. 다시 접근성에서 스위치를 켜요.\n\n점 세 개 메뉴는 1번을 해야 나와요."
+                        android:lineSpacingExtra="5dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAppInfo"
+                        style="@style/OutlineBtn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="앱 정보 열기"
+                        android:layout_marginTop="14dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:id="@+id/boxReady">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/card_bg"
+                android:padding="20dp">
+
+                <TextView
+                    style="@style/Sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="폰에서 이 번호를 넣어요"
+                    android:gravity="center" />
+
+                <TextView
+                    android:id="@+id/txtPin"
+                    style="@style/Title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:letterSpacing="0.25"
+                    android:paddingStart="14dp"
+                    android:textSize="60sp"
+                    android:textColor="?attr/colorPrimary"
+                    android:fontFeatureSettings="tnum" />
+
+                <TextView
+                    android:id="@+id/txtAddr"
+                    style="@style/Sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center"
+                    android:textIsSelectable="true" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNewPin"
+                    style="@style/TextBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="번호 바꾸기"
+                    android:layout_marginTop="4dp"
+                    android:layout_gravity="center_horizontal" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="이제 이 화면은 닫아도 돼요. 릴스나 쇼츠를 열고 폰으로 넘겨 보세요."
+                android:layout_marginTop="16dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/card_bg"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/H2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="블루투스로 연결"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/txtBt"
+                style="@style/Sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBtPerm"
+                style="@style/OutlineBtn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="블루투스 허용"
+                app:icon="@drawable/ic_bluetooth"
+                android:layout_marginTop="12dp"
                 android:visibility="gone" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnNewPin"
-                style="@style/OutlineBtn"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:text="PIN 새로 만들기" />
-        </LinearLayout>
-
-        <!-- 3단계: 상태 -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:background="@drawable/card_bg"
-            android:orientation="vertical" android:padding="16dp">
-            <TextView style="@style/Title" android:textSize="17sp" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="3. 연결 상태" />
-            <TextView android:id="@+id/txtStatus" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                android:textColor="@color/text" android:textSize="16sp" />
-            <TextView style="@style/Sub" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginTop="8dp"
-                android:text="연결되면 이 화면을 닫고 인스타 릴스 / 유튜브 쇼츠 / 틱톡을 열면 됩니다. 접근성이 켜져 있는 동안 백그라운드에서 계속 동작합니다." />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

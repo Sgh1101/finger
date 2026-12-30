@@ -33,5 +33,13 @@ object Protocol {
         emptyList()
     }
 
+    /** 폰에 알려 줄 주소 하나. VPN 등은 빼고 Wi-Fi(wlan)를 먼저 고름 */
+    fun wifiIpv4(): String? = runCatching {
+        NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
+            .sortedBy { if (it.name.startsWith("wlan")) 0 else 1 }
+            .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
+            .firstOrNull { it.isSiteLocalAddress }?.hostAddress
+    }.getOrNull() ?: localIpv4().firstOrNull()
+
     fun fmt(v: Float): String = String.format(java.util.Locale.US, "%.4f", v.coerceIn(0f, 1f))
 }
